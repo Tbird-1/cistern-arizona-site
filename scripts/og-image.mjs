@@ -1,13 +1,14 @@
 // Generates the brand assets in public/ from the design tokens (src/styles/tokens.css),
 // so the icons and the share image always use the site's palette:
-//   - og.png (1200x630): the wordmark "Cistern Arizona" and the hero headline, nothing else.
+//   - og.png (1200x630): the wordmark "Cistern Arizona", the hero tagline (the in-formation
+//     statement, so a shared link never loses it) and the hero headline, nothing else.
 //     It deliberately shows no index numbers, so it can never travel without the
 //     "test run, not live grants" label.
 //   - favicon.svg, favicon-32.png, apple-touch-icon.png (180), icon-192.png, icon-512.png:
 //     the cistern mark from Logo.astro in white on the accent blue.
 //   - site.webmanifest: names the PNG icons.
 // Uses only approved copy and the self-hosted fonts (no network).
-// Usage: node scripts/og-image.mjs   (re-run if the palette, headline or mark changes)
+// Usage: node scripts/og-image.mjs   (re-run if the palette, tagline, headline or mark changes)
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -44,10 +45,12 @@ const ogHtml = `<!doctype html><html><head><style>
 *{margin:0;box-sizing:border-box}
 body{width:1200px;height:630px;background:${C.ground};color:${C.ink};font-family:P;padding:80px 88px;display:flex;flex-direction:column;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:18px;font-family:A;font-weight:800;font-size:40px;letter-spacing:-.01em}
+.tag{font-family:P;font-weight:600;font-size:30px;color:${C.muted};margin-bottom:20px}
 h1{font-family:A;font-weight:800;font-size:72px;line-height:1.05;letter-spacing:-.025em;max-width:940px}
 </style></head><body>
 <div class="brand"><svg width="56" height="56" viewBox="0 0 32 32"><g fill="none" stroke="${C.primary}" stroke-width="2.5" stroke-linecap="round">${MARK}</g></svg>Cistern Arizona</div>
-<h1>Every dollar, sent where Arizona needs it most.</h1>
+<div><p class="tag">A nonprofit in formation for all 15 Arizona counties</p>
+<h1>Every dollar, sent where Arizona needs it most.</h1></div>
 </body></html>`;
 
 const browser = await chromium.launch();
