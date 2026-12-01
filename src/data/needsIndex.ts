@@ -19,5 +19,7 @@ export const counties: County[] = [...raw.counties].sort((a, b) => b.severity - 
 /** The five highest need scores, as in the drafts' bar chart. */
 export const topCounties = counties.slice(0, 5);
 
-export const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+/** Money as whole dollars, e.g. $12,345 (no decimals anywhere on the site). */
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+export const usd = (n: number) => USD.format(n);
 export const score = (n: number) => n.toFixed(1);
