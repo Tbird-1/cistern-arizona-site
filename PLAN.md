@@ -8,7 +8,7 @@
 
 ## 1. Where things stand (updated 2026-11-30, end of session)
 
-**Start here next session.** Work continues on branch `stage/03-launch`, made from `main`.
+**Start here next session:** see the end-of-session notes below, which supersede this list where they differ.
 
 **Done:**
 - **Stage 1 (foundation):** merged as PR #1, squashed to `082bfa3`.
@@ -37,7 +37,7 @@
   - production is checked in a browser right after the merge
 - An optional "Protection Bypass for Automation" secret would let Claude test previews directly. The owner would set it up; Claude never asks for it in chat.
 
-**Next (Stage 3, launch). See §7.**
+**Next: Stage 3 (design polish), then Stage 4 (security and CI), then launch (§7).**
 
 **Open questions for the owner:**
 1. **Email provider:** Buttondown or Mailchimp? It's undecided as of 2026-11-30.
@@ -57,11 +57,15 @@
 | D2 | Vercel only. Analytics, Speed Insights and the toolbar stay off. |
 | D3 | Node 22 and the approved dependencies. Ask before adding any other. |
 | D4 | The email provider is **undecided: Buttondown or Mailchimp** (owner, 2026-11-30). I won't create an account or a key; placeholders are fine. Until it's chosen, the form says signups aren't open yet. |
-| D5 | Phone-draft copy on small screens, **except for the nav label** (see D9). |
+| D5 | ~~Phone-draft copy on small screens.~~ **Retired 2026-12-01:** one text at every width (D11). |
 | D6 | The two promises that can't be backed up yet are worded as commitments: "We'll publish our AI instructions" and "Every grant will be listed in a public ledger." |
 | D7 | Squash and merge, one PR per stage. **Changed 2026-11-30:** I may merge my own PR once the build and gate pass and the Vercel preview deployment is ready, then I check production. |
 | D8 | One scrolling page plus a 404. No `/index`, `/method` or `/about` pages, no privacy page, no county map, no page transitions. |
 | D9 | The nav label is "Our promises" at every width, including the phone menu. Your brief overrides the drafts' "Principles" and "What we promise" here. The section heading keeps the drafts' wording, "What we promise". |
+| D10 | **Design (2026-12-01):** soft blue / deep navy palette, one 6 px radius, thin borders instead of shadows, no hover lift. CLAUDE.md's design system was rewritten to match. Layout, sections, their order, the header behavior and the theme toggle don't change; any structural change needs the owner's OK first. |
+| D11 | **Copy (2026-12-01):** one sentence at every width; plainer, calmer wording with the same meaning; every changed sentence is listed old → new in the PR. |
+| D12 | **Placeholders (2026-12-01):** they all live in `src/config/site.ts` and render as `[contact email]`-style markers. CI warns about them for now and fails on them right before launch. Don't ask the owner for the real values. |
+| D13 | **Dev tools approved (2026-12-01):** eslint, typescript-eslint, eslint-plugin-astro, prettier, prettier-plugin-astro, @astrojs/check, html-validate, linkinator. |
 
 I'll never ask you to paste a key into chat.
 
@@ -240,9 +244,11 @@ Every new sentence is listed word for word in the PR.
 
 **Review lanes:** a builder, a hostile reviewer for accessibility, mobile layout and performance, and a fact-checker. Each finding is verified independently before I act on it.
 
-## 7. Stage 3: launch (next)
+## 7. Stage 5: launch (after Stages 3 and 4)
 
-Branch `stage/03-launch`. One PR. Claude merges it once the checks pass (D7).
+_Renumbered 2026-12-01: Stage 3 is now design polish (`stage/03-design-polish`) and Stage 4 is security and backend cleanup with CI (`stage/04-security-cleanup`), one PR each, in that order. The owner's full brief for both is the session prompt of 2026-12-01; the outcomes are recorded in §1 at the end of that session._
+
+Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
 - **The owner:**
   - chooses the email provider (Buttondown or Mailchimp)

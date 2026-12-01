@@ -8,8 +8,9 @@ A nonprofit **in formation** that pools donations into one fund and grants them 
 **Legal status rule (never break this):** Cistern Arizona is not yet a registered 501(c)(3). The site must not accept donations or say gifts are tax-deductible. Every page footer carries the in-formation notice from the drafts. Donation buttons stay hidden behind a feature flag (`DONATIONS_ENABLED=false`) until the board says otherwise.
 
 ## Source of truth
-- `design/desktop-draft.html` and `design/phone-draft.html` are the approved first drafts, exported from a design canvas. They use a custom template format (`<x-dc>`, `{{holes}}`, `<sc-if>`): treat them as a visual and content spec, not code to copy. Rebuild cleanly.
-- All copy in the drafts is approved. Don't invent statistics, testimonials, partner logos or impact numbers. Missing facts stay as `[PLACEHOLDER]`.
+- `design/desktop-draft.html` and `design/phone-draft.html` are the approved first drafts, exported from a design canvas. They use a custom template format (`<x-dc>`, `{{holes}}`, `<sc-if>`): treat them as the spec for **layout, structure and meaning**, not code to copy. Rebuild cleanly. Since Stage 3 (owner decision, 2026-12-01), the colors, radii, shadows and copy wording follow this file instead of the drafts.
+- Copy: keep the meaning of the drafts; the wording may be made plainer and calmer (a serious foundation or public agency, not a startup), and every changed sentence is listed old → new in its PR. **One text at every width:** no separate phone and desktop versions of a sentence (owner decision, 2026-12-01; this retires D5). Don't invent statistics, testimonials, partner logos or impact numbers.
+- **Missing facts:** every one lives in one config file, `src/config/site.ts`, and renders as a tidy bracketed marker such as `[contact email]`. Each is filled in later by changing one line there. The gate and CI list the unfilled ones as warnings (a hard failure right before launch).
 - `data/index-v0.1.json` holds the Needs Index test results (with the $500 minimum grant applied). Label it everywhere as a test run, not live grants.
 
 ## Stack
@@ -32,20 +33,20 @@ Cistern Arizona is a **single scrolling page**: simple, modern and easy to use b
    - "How the score works": the method in 4–5 plain sentences: weights 40% poverty, 30% child poverty, 15% persistent poverty, 15% rural; the 10% rural set-aside; the $500 minimum grant; the news adjustment capped at +10%; and that a person approves every AI flag and a grants committee approves every grant.
 5. **Our promises:** the four promises from the drafts. The two the organization can't back up yet are worded as commitments: "We'll publish our AI instructions" and "Every grant will be listed in a public ledger."
 6. **Waitlist form** (see Stack).
-7. **Footer:** the in-formation legal notice, contact `[PLACEHOLDER]`, and an expandable "Privacy" `<details>` saying what the waitlist stores and why.
+7. **Footer:** the in-formation legal notice, contact `[contact email]` (from `src/config/site.ts`), and an expandable "Privacy" `<details>` saying what the waitlist stores and why.
 
-UI principles: clarity first, with one main action (join the waitlist) visible within the first screen on every device. A calm, modern look: generous spacing, the existing colors and fonts, no new decorative elements.
+UI principles: clarity first, with one main action (join the waitlist) visible within the first screen on every device. A calm, professional look that doesn't read as AI-generated: generous spacing, no pill badges or "·"-separated taglines, at most one small eyebrow label per section (none where the heading already says it), cards only where grouping helps, thin borders or whitespace instead of shadows, no gradients, glows, blurs, blobs, emoji or sparkle icons. Sentence-case headings.
 
-## Design system (from the drafts)
-- Fonts: Archivo 600/700/800 for headings, Public Sans 400/500/600 for body. Self-host them with the Fontsource packages.
-- Colors (light): ground `#F7F4EF`, surface `#FFFFFF`, ink `#17262B`, muted text `#3E4F54`, caption `#4A5A5F`, border `#E4DCCF`, primary teal `#0E5A5F`, primary hover `#0A474B`, tint `#E3EEEC`, bar track `#EEE8DE`.
-- Add a dark theme with the same semantic tokens (near-black teal ground, off-white ink, a brighter teal accent that passes WCAG AA), following the OS setting plus a toggle that remembers the choice. Fade between themes smoothly.
-- 8 px spacing scale, radii 8 / 14 / 16 px, content max-width 1160 px, body text 55–75 characters per line.
+## Design system (updated 2026-12-01, owner decision for Stage 3)
+- Fonts: Archivo 600/700/800 for headings, Public Sans 400/500/600 for body, and no other faces. Self-hosted with the Fontsource packages. Tabular numerals for every figure in the table, the chart and money amounts.
+- Colors: **light** has a soft, low-saturation blue page ground (around `#EEF3F9`) with white or near-white surfaces for cards and the table. **Dark** has a deep navy ground (around `#0F1B2D`) with slightly lighter navy surfaces. The accent is a blue that passes WCAG AA on both. Exact values live only in `src/styles/tokens.css`: every color in the site comes from a token (no hex values in components), and `theme-color` follows the theme. The gate checks contrast for every text, button, link, focus ring, bar and table pair in both themes.
+- Dark theme follows the OS setting plus a toggle that remembers the choice. Fade between themes smoothly.
+- 8 px spacing scale, **one corner radius (6 px) across the site**, thin borders, no shadows, content max-width 1160 px, body text around 60–70 characters per line.
 
-## Motion (keep it calm and intentional)
+## Motion (subtle; keep it calm and intentional)
 - Hero lines fade up in sequence on load; sections fade and rise as they scroll into view; cards in a row are staggered.
 - Index bars fill in as they come into view.
-- Hover: cards lift 4 px with a soft shadow; nav links get a sliding underline; buttons darken and press to 0.97 scale.
+- Hover: no lift or shadow; cards may change border color; nav links get a sliding underline; buttons darken and press to 0.97 scale.
 - Smooth scrolling to sections, and an active-section indicator in the nav that follows the section you're in.
 - A signature moment, kept restrained: in the hero, a thin water line inside the cistern logo rises slowly on load, a nod to the name. No parallax overload, no autoplay video.
 - Durations 150–250 ms for small interactions, 300–500 ms for larger ones; ease-out curves. Everything respects `prefers-reduced-motion` and works with JavaScript off.
@@ -55,10 +56,12 @@ UI principles: clarity first, with one main action (join the waitlist) visible w
 - Accessibility: semantic HTML, visible focus rings, keyboard-only use works everywhere, text contrast at least 4.5:1, information never shown by color alone (every bar has its number beside it).
 - Performance: Lighthouse 95+ in all four categories on mobile; no layout shift; images in AVIF/WebP with width and height set.
 - Forms: labels, helper text, inline error states, a loading state on submit, and a success state.
-- Basic SEO: title, description, Open Graph image, sitemap.
+- Basic SEO: title, description, canonical URL, Open Graph and Twitter tags, robots.txt, sitemap.
+- Security: strict headers including a CSP with no inline scripts, set in `vercel.json` (Stage 4). CI runs on every PR; third-party actions are pinned to commit SHAs.
+- Dependencies: ask before adding any. Approved dev tools (2026-12-01): eslint, typescript-eslint, eslint-plugin-astro, prettier, prettier-plugin-astro, @astrojs/check, html-validate, linkinator.
 
 ## Working agreement
-- Build order: tokens and layout (done, Stage 1) → the single page, complete with phone layout, motion, waitlist and 404 (Stage 2) → launch (Stage 3). See `PLAN.md`.
+- Build order: tokens and layout (done, Stage 1) → the single page (done, Stage 2) → design polish (Stage 3) → security and backend cleanup with CI (Stage 4) → launch (Stage 5). See `PLAN.md`.
 - Every stage passes the quality gate (`npm run gate`) before its pull request opens.
 - Small commits with clear messages. Open a pull request per stage with the Vercel preview link, screenshots at 390 px and 1440 px, and the gate results. Claude may merge its own pull request (owner decision, 2026-11-30), but only with squash and merge, one PR per stage, and only after the build and the quality gate pass and the Vercel preview deployment is ready. After merging, check that production loads.
 - Ask before adding any paid service, analytics or tracking. No third-party tracking scripts by default.
