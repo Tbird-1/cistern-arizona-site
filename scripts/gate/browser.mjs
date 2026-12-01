@@ -432,7 +432,6 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   const data = JSON.parse(readFileSync(new URL('../../data/index-v0.1.json', import.meta.url), 'utf8'));
   const counties = [...data.counties].sort((a, b) => b.severity - a.severity);
   const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-  const visible = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length)`;
   const sp = (report.singlePage = {});
 
   // 1. "Join the waitlist" fully visible in the first screen, uncovered, at every device size.

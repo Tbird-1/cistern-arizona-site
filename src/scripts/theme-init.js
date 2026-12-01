@@ -21,5 +21,7 @@
   try {
     var t = localStorage.getItem('theme');
     if (t === 'light' || t === 'dark') window.__applyTheme(t);
-  } catch (e) {}
+  } catch (e) {
+    // Storage blocked (private mode): the OS theme applies.
+  }
 })();

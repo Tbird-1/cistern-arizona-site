@@ -54,13 +54,6 @@ async function send({ method = 'POST', type = J, accept = J, body = {}, origin =
   responses.push(res);
   return res;
 }
-const json = (r) => {
-  try {
-    return JSON.parse(r.body);
-  } catch {
-    return null;
-  }
-};
 let count = 0;
 function expect(name, r, status, check) {
   count++;

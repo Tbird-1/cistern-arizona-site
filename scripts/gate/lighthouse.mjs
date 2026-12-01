@@ -13,6 +13,9 @@ const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
 const RUNS = Number(process.argv[3] || 3);
 const CATS = ['performance', 'accessibility', 'best-practices', 'seo'];
 const MIN = 95;
+// LH_PRESET=desktop uses Lighthouse's desktop preset (CI); the default is mobile.
+const DESKTOP = process.env.LH_PRESET === 'desktop';
+const config = DESKTOP ? (await import('lighthouse/core/config/desktop-config.js')).default : undefined;
 // The 404 page is noindex on purpose (it must never appear in search results), which
 // Lighthouse scores as an SEO failure ("is-crawlable"). That one audit, on that one
 // page, is the only exception: any other failing audit in that category still fails
@@ -32,7 +35,7 @@ const problems = [];
 for (const { path } of builtPages()) {
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
-    const { lhr } = await lighthouse(BASE + path, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATS });
+    const { lhr } = await lighthouse(BASE + path, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATS }, config);
     runs.push({
       scores: Object.fromEntries(CATS.map((c) => [c, Math.round((lhr.categories[c].score ?? 0) * 100)])),
       lcp: lhr.audits['largest-contentful-paint'].numericValue,
@@ -78,7 +81,7 @@ for (const { path } of builtPages()) {
 
 await chrome.kill();
 mkdirSync(REPORT_DIR, { recursive: true });
-writeFileSync(REPORT_DIR + 'lighthouse.json', JSON.stringify({ base: BASE, runs: RUNS, preset: 'mobile (default)', results }, null, 2));
+writeFileSync(REPORT_DIR + 'lighthouse.json', JSON.stringify({ base: BASE, runs: RUNS, preset: DESKTOP ? 'desktop' : 'mobile (default)', results }, null, 2));
 if (problems.length) {
   console.error(`lighthouse: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);

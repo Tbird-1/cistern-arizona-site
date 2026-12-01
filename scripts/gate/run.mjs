@@ -40,6 +40,7 @@ if (!run('build', 'npx', ['astro', 'build'])) {
   process.exit(1);
 }
 run('built HTML: legal, third-party, placeholders, no inline script/style, double opt-in copy', node, ['scripts/gate/check-built.mjs']);
+run('internal links and fragments', node, ['scripts/gate/links.mjs']);
 
 const server = spawn(node, ['scripts/serve.mjs', String(PORT)], {
   stdio: ['ignore', 'ignore', 'inherit'],
@@ -73,7 +74,7 @@ try {
     steps.push({ name: 'gate server stayed up', ok: false });
     console.error(`gate server exited early (code ${serverExit})`);
   }
-  if (!skipLh) run('lighthouse (mobile, median of 3)', node, ['scripts/gate/lighthouse.mjs', BASE, '3']);
+  if (!skipLh) run(`lighthouse (${process.env.LH_PRESET === 'desktop' ? 'desktop' : 'mobile'}, median of 3)`, node, ['scripts/gate/lighthouse.mjs', BASE, '3']);
 } finally {
   server.kill();
 }
@@ -84,12 +85,12 @@ const br = read('browser.json');
 const ph = read('placeholders.json') || [];
 const lines = ['## Gate results', '', '| Check | Result |', '|---|---|', ...steps.map((s) => `| ${s.name} | ${s.ok ? 'pass' : '**FAIL**'} |`), ''];
 if (lh) {
-  lines.push('### Lighthouse (mobile, median of 3, local production build)', '', '| Page | Perf | A11y | Best pr. | SEO | LCP | CLS | TBT |', '|---|---|---|---|---|---|---|---|');
+  lines.push(`### Lighthouse (${lh.preset === 'desktop' ? 'desktop' : 'mobile'}, median of 3, local production build)`, '', '| Page | Perf | A11y | Best pr. | SEO | LCP | CLS | TBT |', '|---|---|---|---|---|---|---|---|');
   for (const [p, r] of Object.entries(lh.results)) {
     const m = r.median;
     lines.push(`| \`${p}\` | ${m.performance} | ${m.accessibility} | ${m['best-practices']} | ${m.seo}${r.expected ? '*' : ''} | ${r.lcpMs} ms | ${r.cls} | ${r.tbtMs} ms |`);
   }
-  for (const [p, r] of Object.entries(lh.results)) if (r.expected) lines.push('', `\* \`${p}\`: ${r.expected}.`);
+  for (const [p, r] of Object.entries(lh.results)) if (r.expected) lines.push('', `* \`${p}\`: ${r.expected}.`);
   lines.push('');
 }
 if (br) {
