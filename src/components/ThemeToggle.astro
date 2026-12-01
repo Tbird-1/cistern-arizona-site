@@ -1,7 +1,7 @@
 ---
 /**
  * Light/dark switch. Hidden until JavaScript runs (the .js class is set by the
- * inline script in Base.astro), so a no-JS visitor never sees a dead control;
+ * theme pre-paint script, src/scripts/theme-init.js), so a no-JS visitor never sees a dead control;
  * they get the OS theme through CSS alone.
  * The choice is remembered in localStorage under "theme". Switching fades
  * smoothly (a same-page view transition) unless reduced motion is requested.
