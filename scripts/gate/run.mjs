@@ -3,17 +3,27 @@
 // Usage: npm run gate   (add --skip-lighthouse for a faster local loop)
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { REPORT_DIR } from './pages.mjs';
 
-const PORT = 4321;
+// A free port, chosen by the OS, so the gate never tests a dev server that
+// happens to be listening on a well-known port.
+const PORT = await new Promise((resolve) => {
+  const s = createServer();
+  s.listen(0, '127.0.0.1', () => {
+    const { port } = s.address();
+    s.close(() => resolve(port));
+  });
+});
 const BASE = `http://127.0.0.1:${PORT}`;
+const SERVE_ID = `gate-${process.pid}-${PORT}`;
 const node = process.execPath;
 const skipLh = process.argv.includes('--skip-lighthouse');
 const steps = [];
 
-function run(name, cmd, args) {
+function run(name, cmd, args, env) {
   console.log(`\n▸ ${name}`);
-  const r = spawnSync(cmd, args, { stdio: 'inherit' });
+  const r = spawnSync(cmd, args, { stdio: 'inherit', env: env || process.env });
   steps.push({ name, ok: r.status === 0 });
   return r.status === 0;
 }
@@ -29,17 +39,37 @@ if (!run('build', 'npx', ['astro', 'build'])) {
 }
 run('built HTML: legal, third-party, placeholders', node, ['scripts/gate/check-built.mjs']);
 
-const server = spawn(node, ['scripts/serve.mjs', String(PORT)], { stdio: 'ignore' });
-for (let i = 0; i < 50; i++) {
+const server = spawn(node, ['scripts/serve.mjs', String(PORT)], {
+  stdio: ['ignore', 'ignore', 'inherit'],
+  env: { ...process.env, GATE_SERVE_ID: SERVE_ID },
+});
+let serverExit = null;
+server.on('exit', (code) => (serverExit = code));
+let ready = false;
+for (let i = 0; i < 100 && serverExit === null; i++) {
   try {
-    await fetch(BASE + '/');
-    break;
+    const r = await fetch(BASE + '/');
+    if (r.headers.get('x-gate-serve') === SERVE_ID) {
+      ready = true;
+      break;
+    }
   } catch {
-    await new Promise((r) => setTimeout(r, 100));
+    /* not listening yet */
   }
+  await new Promise((r) => setTimeout(r, 100));
 }
+if (!ready) {
+  console.error(`gate server did not start on ${BASE} (exit code ${serverExit}); stopping`);
+  server.kill();
+  process.exit(1);
+}
+const browserEnv = { ...process.env, GATE_SERVE_ID: SERVE_ID };
 try {
-  run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, redirect', node, ['scripts/gate/browser.mjs', BASE]);
+  run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, redirect', node, ['scripts/gate/browser.mjs', BASE], browserEnv);
+  if (serverExit !== null) {
+    steps.push({ name: 'gate server stayed up', ok: false });
+    console.error(`gate server exited early (code ${serverExit})`);
+  }
   if (!skipLh) run('lighthouse (mobile, median of 3)', node, ['scripts/gate/lighthouse.mjs', BASE, '3']);
 } finally {
   server.kill();

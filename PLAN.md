@@ -21,7 +21,7 @@ v2 includes the fixes from an independent review of v1, which found 21 issues, i
   - There are 15 counties, sorted by severity, highest first.
   - The final grants add up to exactly **$100,000**, the test pool.
   - The before-minimum amounts add up to $100,001, a $1 rounding difference in the source.
-  - Greenlee goes from $171 to the $500 minimum. Every other county's amount is between 0.39% and 0.32% lower than its before-minimum figure. That's my inference from the JSON; nothing in the sources states it.
+  - Greenlee goes from $171 to the $500 minimum. Every other county's amount is between 0.31% (Santa Cruz) and 0.39% (La Paz) lower than its before-minimum figure. That's my inference from the JSON; nothing in the sources states it.
   - The 7 rural counties total $24,583.
   - The draft's bars match the JSON, rounded to whole numbers.
 - Environment:

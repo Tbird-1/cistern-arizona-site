@@ -25,10 +25,18 @@ const TYPES = {
   '.webp': 'image/webp',
   '.txt': 'text/plain; charset=utf-8',
 };
+// Lets the gate confirm it is talking to this server, not something else on the port.
+const SERVE_ID = process.env.GATE_SERVE_ID || 'cistern-serve';
 const COMPRESS = new Set(['.html', '.css', '.js', '.json', '.svg', '.xml', '.txt']);
 
 function fileFor(pathname) {
-  const safe = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, '');
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null; // malformed percent-encoding: treat as not found instead of crashing
+  }
+  const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
   const p = join(STATIC, safe);
   if (!p.startsWith(STATIC)) return null;
   if (existsSync(p) && statSync(p).isFile()) return p;
@@ -40,7 +48,7 @@ function fileFor(pathname) {
 function send(req, res, status, file, extraHeaders) {
   const ext = extname(file);
   let body = readFileSync(file);
-  const headers = { 'content-type': TYPES[ext] || 'application/octet-stream', ...extraHeaders };
+  const headers = { 'content-type': TYPES[ext] || 'application/octet-stream', 'x-gate-serve': SERVE_ID, ...extraHeaders };
   if (COMPRESS.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
     body = gzipSync(body);
     headers['content-encoding'] = 'gzip';
@@ -51,7 +59,13 @@ function send(req, res, status, file, extraHeaders) {
 }
 
 const server = createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try {
+    url = new URL(req.url, 'http://localhost');
+  } catch {
+    res.writeHead(400, { 'content-type': 'text/plain' });
+    return res.end('Bad request');
+  }
   const extra = {};
   for (const r of routes) {
     if (r.handle === 'filesystem') {
@@ -63,6 +77,7 @@ const server = createServer((req, res) => {
     const m = url.pathname.match(new RegExp(r.src));
     if (!m) continue;
     if (r.status && r.headers?.Location) {
+      res.setHeader('x-gate-serve', SERVE_ID);
       const loc = r.headers.Location.replace(/\$(\d+)/g, (_, n) => m[+n] ?? '') + url.search;
       res.writeHead(r.status, { location: loc });
       return res.end();
