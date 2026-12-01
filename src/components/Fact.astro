@@ -1,0 +1,26 @@
+---
+/**
+ * One fact from src/config/site.ts. While its value is missing it renders as a quiet
+ * bracketed marker ("[contact email]") with a dotted underline, so the sentence around
+ * it still reads and the gap is easy to spot. `href` turns a filled value into a link.
+ */
+import { placeholder, type PlaceholderName } from '../config/site';
+
+interface Props {
+  name: PlaceholderName;
+  /** Build a link from the filled value, e.g. (v) => `mailto:${v}`. */
+  href?: (value: string) => string;
+}
+const { name, href } = Astro.props;
+const { value, marker } = placeholder(name);
+---
+
+{
+  value === null ? (
+    <span class="todo" data-placeholder={name}>[{marker}]</span>
+  ) : href ? (
+    <a href={href(value)}>{value}</a>
+  ) : (
+    value
+  )
+}

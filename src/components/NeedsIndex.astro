@@ -8,6 +8,7 @@
  * The chart's accessible description (its note) points to the full table below.
  */
 import Copy from './Copy.astro';
+import Fact from './Fact.astro';
 import { counties, needsIndex, score, topCounties, usd } from '../data/needsIndex';
 ---
 
@@ -80,7 +81,7 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
             </tbody>
           </table>
         </div>
-        <p class="source">Source: {needsIndex.source}. [PLACEHOLDER: data year]</p>
+        <p class="source">Source: {needsIndex.source}, <Fact name="DATA_YEAR" />.</p>
       </div>
     </details>
 

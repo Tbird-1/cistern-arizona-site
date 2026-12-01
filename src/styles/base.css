@@ -231,6 +231,15 @@ div[tabindex='-1']:focus {
   }
 }
 
+/* ---- Missing facts (src/config/site.ts, decision D12; see components/Fact.astro) ---- */
+
+.todo {
+  text-decoration: underline dotted var(--caption);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
 /* ---- Sections and cards (from the drafts) ---- */
 
 .band {
