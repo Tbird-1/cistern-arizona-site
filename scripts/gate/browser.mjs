@@ -460,7 +460,9 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
       bars: [...document.querySelectorAll('.bar-row')].map((r) => ({
         county: r.querySelector('.bar-name').innerText.trim(),
         value: r.querySelector('.bar-value').innerText.trim(),
-        width: r.querySelector('.bar-fill').style.width,
+        // Rendered width as a share of the track (the bars use .bar-w-N classes, not
+        // style attributes, for the CSP); computed width ignores the fill-in transform.
+        width: `${Math.round((parseFloat(getComputedStyle(r.querySelector('.bar-fill')).width) / parseFloat(getComputedStyle(r.querySelector('.bar-track')).width)) * 100)}%`,
       })),
       rows: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => [...tr.children].map((c) => c.innerText.trim())),
       chartLabel: document.querySelector('[data-chart] [data-test-label="chart-label"]')?.innerText || '',

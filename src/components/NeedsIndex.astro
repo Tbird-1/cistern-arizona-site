@@ -8,6 +8,7 @@
  * The chart's accessible description (its note) points to the full table below.
  */
 import Fact from './Fact.astro';
+import '../styles/bar-widths.css';
 import { counties, needsIndex, score, topCounties, usd } from '../data/needsIndex';
 ---
 
@@ -34,7 +35,7 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
           <li class="bar-row" data-county={c.county} data-score={Math.round(c.severity)}>
             <span class="bar-name">{c.county}</span>
             <span class="bar-track" aria-hidden="true">
-              <span class="bar-fill" style={`width: ${Math.round(c.severity)}%`} />
+              <span class={`bar-fill bar-w-${Math.round(c.severity)}`} />
             </span>
             <span class="bar-value figure">{Math.round(c.severity)}</span>
           </li>
