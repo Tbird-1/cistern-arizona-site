@@ -1,0 +1,130 @@
+---
+/**
+ * Site header from the desktop draft. Labels are the desktop draft's.
+ * Stage 3 adds the phone menu (phone draft labels, per owner decision D5);
+ * until then the nav wraps on small screens.
+ */
+import Logo from './Logo.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname;
+const links = [
+  { href: '/#how', label: 'How it works' },
+  { href: '/index/', label: 'The Index' },
+  { href: '/#principles', label: 'Principles' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
+      <Logo size={32} />
+      <span class="wordmark">Cistern Arizona</span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <ul role="list">
+        {
+          links.map((l) => (
+            <li>
+              <a class="nav-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+        <li><a class="btn btn-primary" href="/#waitlist">Join the waitlist</a></li>
+      </ul>
+    </nav>
+    <ThemeToggle />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    background: var(--ground);
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--touch);
+    margin-right: auto;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    color: var(--ink);
+  }
+
+  .wordmark {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  .main-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch);
+    color: var(--ink);
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 0 2px no-repeat;
+  }
+
+  .nav-link:hover,
+  .nav-link:focus-visible,
+  .nav-link[aria-current='page'] {
+    color: var(--ink);
+    background-size: 100% 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-link {
+      transition: background-size var(--dur-slow) var(--ease-out);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .header-inner {
+      padding-block: 12px;
+    }
+
+    .wordmark {
+      font-size: 1.125rem;
+    }
+
+    .brand :global(.logo) {
+      width: 28px;
+      height: 28px;
+    }
+
+    .main-nav {
+      order: 3;
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,31 @@
+---
+/**
+ * Stage 1 stub so the /index -> /index/ redirect can be tested on the preview.
+ * Stage 4 replaces this with the map, table and method.
+ */
+import Base from '../../layouts/Base.astro';
+---
+
+<Base
+  title="Arizona Needs Index"
+  description="The Arizona Needs Index v0.1, food security. Test run, not live grants."
+>
+  <section class="container stub" aria-labelledby="index-title">
+    <p class="eyebrow">Index v0.1 · Food security · Test run</p>
+    <h1 id="index-title">The Arizona Needs Index</h1>
+    <p>[PLACEHOLDER: map, table and method arrive in Stage 4]</p>
+  </section>
+</Base>
+
+<style>
+  .stub {
+    padding-block: var(--space-11);
+  }
+
+  h1 {
+    margin: var(--space-1) 0 var(--space-2);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+</style>

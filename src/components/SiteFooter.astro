@@ -1,0 +1,47 @@
+---
+/** Footer from the drafts. The legal notice is required on every page (CLAUDE.md). */
+import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../config';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p class="legal" data-legal-notice>{LEGAL_NOTICE}</p>
+    <p>Contact: {CONTACT_EMAIL} · © {COPYRIGHT_YEAR} {SITE_NAME}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    color: var(--caption);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-5) var(--space-7);
+  }
+
+  .footer-inner p {
+    margin: 0;
+  }
+
+  .legal {
+    flex: 1 1 520px;
+    max-width: var(--measure);
+  }
+
+  @media (max-width: 599px) {
+    .site-footer {
+      font-size: 0.8125rem;
+    }
+
+    .footer-inner {
+      gap: 12px;
+      padding-block: var(--space-4) var(--space-5);
+    }
+  }
+</style>
