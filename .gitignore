@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vercel/
+.astro/
+.env
+.env.*
+!.env.example
+gate-report/
+.DS_Store
