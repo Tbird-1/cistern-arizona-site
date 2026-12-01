@@ -12,7 +12,13 @@
     "preview": "astro preview",
     "gate": "node scripts/gate/run.mjs",
     "fonts:metrics": "node scripts/font-metrics.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "astro sync && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node scripts/gate/waitlist-unit.mjs",
+    "check:built": "node scripts/gate/check-built.mjs && node scripts/gate/links.mjs",
+    "check:placeholders": "node scripts/check-placeholders.mjs",
+    "ci": "npm run build && npm run typecheck && npm run lint && npm test && npm run check:built && npm run check:placeholders"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
@@ -23,6 +29,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
     "lighthouse": "^13.6.0",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2"

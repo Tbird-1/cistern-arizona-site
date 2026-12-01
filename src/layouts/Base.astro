@@ -7,6 +7,8 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE_NAME } from '../config/site';
 import tokensCss from '../styles/tokens.css?raw';
+// Emitted as-is to /_astro/ with a content hash, so it can be cached as immutable.
+import themeInit from '../scripts/theme-init.js?url';
 
 interface Props {
   /** Page title without the site name; omit on the home page. */
@@ -56,26 +58,11 @@ if (!themeColor.light || !themeColor.dark) throw new Error('tokens.css: --ground
     <meta property="og:image:alt" content="Cistern Arizona, a nonprofit in formation for all 15 Arizona counties: Every dollar, sent where Arizona needs it most." />
     <meta name="twitter:card" content="summary_large_image" />
     <!--
-      Runs before first paint: applies a saved theme choice (no flash), points both
-      theme-color metas at that theme so the mobile browser bar matches the page,
-      and marks JS as available. ThemeToggle.astro calls window.__applyTheme too.
+      Runs before first paint (render-blocking on purpose): applies a saved theme choice,
+      updates theme-color and marks JS as available. An external file, not an inline
+      script, so the CSP can be script-src 'self'. Source: src/scripts/theme-init.js.
     -->
-    <script is:inline define:vars={{ themeColor }}>
-      (function () {
-        var d = document.documentElement;
-        d.classList.add('js');
-        window.__applyTheme = function (t) {
-          d.dataset.theme = t;
-          var c = t === 'dark' ? themeColor.dark : themeColor.light;
-          var m = document.querySelectorAll('meta[data-theme-color]');
-          for (var i = 0; i < m.length; i++) m[i].setAttribute('content', c);
-        };
-        try {
-          var t = localStorage.getItem('theme');
-          if (t === 'light' || t === 'dark') window.__applyTheme(t);
-        } catch (e) {}
-      })();
-    </script>
+    <script is:inline src={themeInit}></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

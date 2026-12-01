@@ -41,6 +41,10 @@ const browser = await chromium.launch();
 const FONT_DELAY_MS = 1500;
 const ORPHAN_CHECK_FROM = 320;
 
+// Each browser context looks like a separate visitor (198.51.100.0/24 is a documentation range).
+let visitor = 0;
+const visitorIp = () => `198.51.100.${(++visitor % 250) + 1}`;
+
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({
     viewport: { width: opts.width || 1440, height: opts.height || HEIGHT[opts.width] || 900 },
@@ -50,7 +54,7 @@ async function newPage(opts = {}) {
     colorScheme: opts.theme || 'light',
     reducedMotion: opts.reducedMotion || 'no-preference',
     javaScriptEnabled: opts.js !== false,
-    extraHTTPHeaders: opts.headers || {},
+    extraHTTPHeaders: { 'x-forwarded-for': visitorIp(), ...(opts.headers || {}) },
   });
   const page = await ctx.newPage();
   if (opts.delayFonts) {
@@ -428,7 +432,6 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   const data = JSON.parse(readFileSync(new URL('../../data/index-v0.1.json', import.meta.url), 'utf8'));
   const counties = [...data.counties].sort((a, b) => b.severity - a.severity);
   const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-  const visible = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length)`;
   const sp = (report.singlePage = {});
 
   // 1. "Join the waitlist" fully visible in the first screen, uncovered, at every device size.
@@ -460,7 +463,9 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
       bars: [...document.querySelectorAll('.bar-row')].map((r) => ({
         county: r.querySelector('.bar-name').innerText.trim(),
         value: r.querySelector('.bar-value').innerText.trim(),
-        width: r.querySelector('.bar-fill').style.width,
+        // Rendered width as a share of the track (the bars use .bar-w-N classes, not
+        // style attributes, for the CSP); computed width ignores the fill-in transform.
+        width: `${Math.round((parseFloat(getComputedStyle(r.querySelector('.bar-fill')).width) / parseFloat(getComputedStyle(r.querySelector('.bar-track')).width)) * 100)}%`,
       })),
       rows: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => [...tr.children].map((c) => c.innerText.trim())),
       chartLabel: document.querySelector('[data-chart] [data-test-label="chart-label"]')?.innerText || '',
@@ -673,7 +678,9 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   }
   // Raw responses: 303 + fragment for forms, JSON for scripts, 405 for GET.
   {
-    const post = (mode, body, headers) => fetch(BASE + '/api/waitlist/', { method: 'POST', redirect: 'manual', headers: { 'x-gate-waitlist-mode': mode, ...headers }, body });
+    // Origin as a browser sends it; the function refuses POSTs from other origins.
+    const post = (mode, body, headers) =>
+      fetch(BASE + '/api/waitlist/', { method: 'POST', redirect: 'manual', headers: { 'x-gate-waitlist-mode': mode, origin: BASE, 'x-forwarded-for': visitorIp(), ...headers }, body });
     const form = { 'content-type': 'application/x-www-form-urlencoded' };
     const json = { 'content-type': 'application/json', accept: 'application/json' };
     const checks = [

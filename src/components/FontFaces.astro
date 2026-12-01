@@ -8,24 +8,14 @@
  * mid-read. That makes the font swap unable to cause layout shift, which the
  * size-matched fallbacks in fonts.css could only reduce (measured CLS 0.022 at
  * 360 px with swap and a 1.5 s font delay).
+ *
+ * The @font-face rules live in styles/webfonts.css (bundled into the site
+ * stylesheet, no inline <style>, for the CSP); this component adds the preloads.
  */
+import '../styles/webfonts.css';
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url';
 import publicSans from '@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url';
-
-const LATIN =
-  'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
-
-const css = [
-  ['Archivo Variable', archivo],
-  ['Public Sans Variable', publicSans],
-]
-  .map(
-    ([family, url]) =>
-      `@font-face{font-family:'${family}';font-style:normal;font-display:optional;font-weight:100 900;src:url(${url}) format('woff2-variations'),url(${url}) format('woff2');unicode-range:${LATIN}}`,
-  )
-  .join('');
 ---
 
 <link rel="preload" href={publicSans} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
-<style is:inline set:html={css} />
