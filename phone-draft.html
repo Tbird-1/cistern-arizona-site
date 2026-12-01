@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cistern Arizona home page, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F4EF}
+a{color:#0E5A5F}a:hover{color:#093E42}
+input,select{font:inherit}
+html{scroll-behavior:smooth}
+:focus-visible{outline:3px solid #0E5A5F;outline-offset:3px}
+.btn{transition:background-color .2s ease-out,color .2s ease-out,transform .15s ease-out,box-shadow .2s ease-out}.btn:active{transform:scale(.97)}
+.btn-p:hover{background:#0A474B!important}.btn-s:hover{background:#17262B!important;color:#F7F4EF!important}
+.mi{transition:background-color .2s ease-out,padding-left .25s cubic-bezier(.2,.7,.2,1)}.mi:hover{background:#E3EEEC!important;padding-left:24px!important}
+.fld{transition:border-color .15s ease-out,box-shadow .15s ease-out}.fld:focus{outline:none;border-color:#0E5A5F!important;box-shadow:0 0 0 4px rgba(14,90,95,.18)}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes drop{from{opacity:0;transform:translateY(-16px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.in{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+.scrim{animation:fade .25s ease-out both}.sheet{animation:drop .32s cubic-bezier(.2,.7,.2,1) both}
+@supports (animation-timeline:view()){.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+.bar{transform-origin:left;animation:grow linear both;animation-timeline:view();animation-range:entry 20% cover 40%}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</helmet>
+<div style="width: 390px; font-family: 'Public Sans', system-ui, sans-serif; color: #17262B; background: #F7F4EF; position: relative">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 12px 20px; border-bottom: 1px solid #E4DCCF">
+<a href="#top" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #17262B; min-height: 44px">
+<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="6" width="22" height="22" rx="4" fill="none" stroke="#0E5A5F" stroke-width="2.5"></rect><path d="M7 19c3-2 6 2 9 0s6-2 9 0" fill="none" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round"></path><path d="M16 2v6" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round"></path></svg>
+<span style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 18px">Cistern Arizona</span>
+</a>
+<button class="btn" type="button" onClick="{{ openMenu }}" aria-label="Open menu" aria-expanded="{{ menuOpen }}" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="#17262B" stroke-width="2" stroke-linecap="round"></path></svg>
+</button>
+</header>
+
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 20">
+<button class="scrim" type="button" onClick="{{ closeMenu }}" aria-label="Close menu" style="position: absolute; inset: 0; border: 0; background: rgba(23,38,43,.45); cursor: pointer"></button>
+<nav class="sheet" aria-label="Main" style="position: absolute; top: 8px; left: 8px; width: 374px; box-sizing: border-box; background: #F7F4EF; border-radius: 18px; padding: 12px; box-shadow: 0 20px 48px rgba(23,38,43,.2)">
+<div style="display: flex; justify-content: flex-end">
+<button class="btn" type="button" onClick="{{ closeMenu }}" aria-label="Close menu" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#17262B" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</div>
+<a class="mi" href="#how" onClick="{{ closeMenu }}" style="display: block; padding: 14px 16px; border-radius: 10px; font-family: Archivo, sans-serif; font-weight: 700; font-size: 24px; color: #17262B; text-decoration: none">How it works</a>
+<a class="mi" href="#index" onClick="{{ closeMenu }}" style="display: block; padding: 14px 16px; border-radius: 10px; font-family: Archivo, sans-serif; font-weight: 700; font-size: 24px; color: #17262B; text-decoration: none">The Index</a>
+<a class="mi" href="#principles" onClick="{{ closeMenu }}" style="display: block; padding: 14px 16px; border-radius: 10px; font-family: Archivo, sans-serif; font-weight: 700; font-size: 24px; color: #17262B; text-decoration: none">What we promise</a>
+<a class="btn btn-p" href="#waitlist" onClick="{{ closeMenu }}" style="display: block; margin-top: 12px; text-align: center; background: #0E5A5F; color: #FFFFFF; text-decoration: none; padding: 16px; border-radius: 10px; font-weight: 600; font-size: 17px">Join the waitlist</a>
+</nav>
+</div>
+</sc-if>
+
+<section id="top" style="padding: 40px 20px 48px">
+<p class="in" style="margin: 0 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0E5A5F">In formation · All 15 counties</p>
+<h1 class="in d1" style="margin: 0; font-family: Archivo, sans-serif; font-weight: 800; font-size: 40px; line-height: 1.04; letter-spacing: -0.025em">Every dollar, sent where Arizona needs it most.</h1>
+<p class="in d2" style="margin: 18px 0 0; font-size: 18px; line-height: 1.55; color: #3E4F54">One giving fund for the whole state. We measure need with a published formula, use AI to watch the news, and people approve every grant.</p>
+<div class="in d3" style="display: flex; flex-direction: column; gap: 10px; margin-top: 28px">
+<a class="btn btn-p" href="#waitlist" style="text-align: center; background: #0E5A5F; color: #FFFFFF; text-decoration: none; padding: 16px; border-radius: 10px; font-weight: 600; font-size: 17px">Join the waitlist</a>
+<a class="btn btn-s" href="#how" style="text-align: center; border: 1.5px solid #17262B; color: #17262B; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: 600; font-size: 17px">See how it works</a>
+</div>
+<aside class="in d4" style="margin-top: 32px; background: #E3EEEC; border-radius: 16px; padding: 24px">
+<h2 style="margin: 0 0 8px; font-family: Archivo, sans-serif; font-size: 19px; font-weight: 700">Why “Cistern”?</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #22363B">In the desert, a cistern catches the rain and holds it until the land needs it. We do the same with giving.</p>
+</aside>
+</section>
+
+<section id="how" style="background: #FFFFFF; border-top: 1px solid #E4DCCF; border-bottom: 1px solid #E4DCCF; padding: 48px 20px">
+<h2 class="rv" style="margin: 0; font-family: Archivo, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">How it works</h2>
+<ol style="list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-direction: column">
+<li class="rv" style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #0E5A5F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px">1</span><span style="width: 2px; flex: 1; background: #CFE0DE"></span></div><div style="padding: 6px 0 28px"><h3 style="margin: 0 0 6px; font-family: Archivo, sans-serif; font-size: 19px; font-weight: 700">Give once</h3><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3E4F54">Your gift goes into one Arizona fund. No need to research dozens of charities.</p></div></li>
+<li class="rv" style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #0E5A5F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px">2</span><span style="width: 2px; flex: 1; background: #CFE0DE"></span></div><div style="padding: 6px 0 28px"><h3 style="margin: 0 0 6px; font-family: Archivo, sans-serif; font-size: 19px; font-weight: 700">Measure need</h3><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3E4F54">Our Needs Index scores every county from public data on poverty and rural access.</p></div></li>
+<li class="rv" style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #0E5A5F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px">3</span><span style="width: 2px; flex: 1; background: #CFE0DE"></span></div><div style="padding: 6px 0 28px"><h3 style="margin: 0 0 6px; font-family: Archivo, sans-serif; font-size: 19px; font-weight: 700">Watch the news</h3><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3E4F54">AI reads Arizona news daily and flags new needs, like a heat wave. A person checks every flag.</p></div></li>
+<li class="rv" style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #0E5A5F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px">4</span></div><div style="padding: 6px 0 0"><h3 style="margin: 0 0 6px; font-family: Archivo, sans-serif; font-size: 19px; font-weight: 700">Grant and report</h3><p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3E4F54">A grants committee approves each grant to a vetted local nonprofit. We publish every dollar.</p></div></li>
+</ol>
+</section>
+
+<section id="index" style="padding: 48px 20px">
+<p class="rv" style="margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0E5A5F">Index v0.1 · Food security · Test run</p>
+<h2 class="rv" style="margin: 0; font-family: Archivo, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">The Arizona Needs Index</h2>
+<p class="rv" style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #3E4F54">Our first test scores each county from 0 to 100. Rural counties with long-term poverty rise to the top.</p>
+<figure class="rv" style="margin: 24px 0 0; background: #FFFFFF; border: 1px solid #E4DCCF; border-radius: 16px; padding: 22px">
+<figcaption style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 18px">Highest need scores</figcaption>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 14px; font-weight: 500">Apache</span><div style="flex: 1; background: #EEE8DE; border-radius: 6px; height: 12px"><div class="bar" style="width: 100%; height: 12px; background: #0E5A5F; border-radius: 6px"></div></div><span style="width: 30px; text-align: right; font-weight: 600; font-size: 14px">100</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 14px; font-weight: 500">Navajo</span><div style="flex: 1; background: #EEE8DE; border-radius: 6px; height: 12px"><div class="bar" style="width: 77%; height: 12px; background: #0E5A5F; border-radius: 6px"></div></div><span style="width: 30px; text-align: right; font-weight: 600; font-size: 14px">77</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 14px; font-weight: 500">Santa Cruz</span><div style="flex: 1; background: #EEE8DE; border-radius: 6px; height: 12px"><div class="bar" style="width: 64%; height: 12px; background: #0E5A5F; border-radius: 6px"></div></div><span style="width: 30px; text-align: right; font-weight: 600; font-size: 14px">64</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 14px; font-weight: 500">La Paz</span><div style="flex: 1; background: #EEE8DE; border-radius: 6px; height: 12px"><div class="bar" style="width: 48%; height: 12px; background: #0E5A5F; border-radius: 6px"></div></div><span style="width: 30px; text-align: right; font-weight: 600; font-size: 14px">48</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 84px; flex: none; font-size: 14px; font-weight: 500">Gila</span><div style="flex: 1; background: #EEE8DE; border-radius: 6px; height: 12px"><div class="bar" style="width: 45%; height: 12px; background: #0E5A5F; border-radius: 6px"></div></div><span style="width: 30px; text-align: right; font-weight: 600; font-size: 14px">45</span></div>
+</div>
+<p style="margin: 18px 0 0; font-size: 13px; line-height: 1.5; color: #4A5A5F">Test scores from U.S. Census poverty estimates. Not live grants.</p>
+</figure>
+<p class="rv" style="margin: 18px 0 0; font-size: 16px"><a href="#index" style="font-weight: 600; display: inline-block; padding: 10px 0">Read the full method</a></p>
+</section>
+
+<section id="principles" style="background: #FFFFFF; border-top: 1px solid #E4DCCF; border-bottom: 1px solid #E4DCCF; padding: 48px 20px">
+<h2 class="rv" style="margin: 0 0 20px; font-family: Archivo, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">What we promise</h2>
+<div class="rv" style="display: flex; gap: 14px; padding: 18px 0; border-top: 1px solid #E4DCCF"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><h3 style="margin: 0 0 4px; font-family: Archivo, sans-serif; font-size: 18px; font-weight: 700">Open method</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3E4F54">Formulas, data and AI instructions are published so anyone can check our math.</p></div></div>
+<div class="rv" style="display: flex; gap: 14px; padding: 18px 0; border-top: 1px solid #E4DCCF"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><h3 style="margin: 0 0 4px; font-family: Archivo, sans-serif; font-size: 18px; font-weight: 700">People decide</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3E4F54">AI suggests. A committee of Arizonans approves every grant.</p></div></div>
+<div class="rv" style="display: flex; gap: 14px; padding: 18px 0; border-top: 1px solid #E4DCCF"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><h3 style="margin: 0 0 4px; font-family: Archivo, sans-serif; font-size: 18px; font-weight: 700">All of Arizona</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3E4F54">Ten percent of each grant round is set aside for rural counties.</p></div></div>
+<div class="rv" style="display: flex; gap: 14px; padding: 18px 0; border-top: 1px solid #E4DCCF; border-bottom: 1px solid #E4DCCF"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0E5A5F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><div><h3 style="margin: 0 0 4px; font-family: Archivo, sans-serif; font-size: 18px; font-weight: 700">Every dollar shown</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3E4F54">A public ledger lists each grant, who received it and why.</p></div></div>
+</section>
+
+<section id="waitlist" style="background: #0E5A5F; color: #FFFFFF; padding: 48px 20px">
+<h2 class="rv" style="margin: 0; font-family: Archivo, sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05">Be first to give.</h2>
+<p class="rv" style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #E3EEEC">We're not accepting donations yet. Join the list to hear when we launch, or tell us about a nonprofit we should know.</p>
+<div class="rv" style="margin-top: 24px; background: #FFFFFF; color: #17262B; border-radius: 16px; padding: 22px">
+<sc-if value="{{ joined }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="in">
+<h3 style="margin: 0 0 8px; font-family: Archivo, sans-serif; font-size: 22px; font-weight: 700">You're on the list.</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #3E4F54">Thank you. We'll email you when Cistern Arizona opens for giving.</p>
+</div>
+</sc-if>
+<sc-if value="{{ notJoined }}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{ submit }}" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pw-name" style="font-size: 15px; font-weight: 600">Name</label><input class="fld" id="pw-name" name="name" type="text" autocomplete="name" style="height: 48px; padding: 0 14px; border: 1.5px solid #B9C4C2; border-radius: 8px; font-size: 16px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pw-email" style="font-size: 15px; font-weight: 600">Email</label><input class="fld" id="pw-email" name="email" type="email" required autocomplete="email" style="height: 48px; padding: 0 14px; border: 1.5px solid #B9C4C2; border-radius: 8px; font-size: 16px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pw-zip" style="font-size: 15px; font-weight: 600">ZIP code</label><input class="fld" id="pw-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" style="height: 48px; padding: 0 14px; border: 1.5px solid #B9C4C2; border-radius: 8px; font-size: 16px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pw-role" style="font-size: 15px; font-weight: 600">I'm interested as a</label><select class="fld" id="pw-role" name="role" style="height: 48px; padding: 0 12px; border: 1.5px solid #B9C4C2; border-radius: 8px; font-size: 16px; background: #FFFFFF"><option>Donor</option><option>Nonprofit</option><option>Volunteer</option><option>Partner or funder</option></select></div>
+<button class="btn btn-p" type="submit" style="height: 52px; margin-top: 4px; background: #0E5A5F; color: #FFFFFF; border: 0; border-radius: 10px; font-size: 17px; font-weight: 600; cursor: pointer">Join the waitlist</button>
+<p style="margin: 0; font-size: 13px; color: #4A5A5F">We'll only email you about Cistern Arizona. Unsubscribe anytime.</p>
+</form>
+</sc-if>
+</div>
+</section>
+
+<footer style="padding: 32px 20px 40px; font-size: 13px; line-height: 1.6; color: #4A5A5F">
+<p style="margin: 0 0 12px">Cistern Arizona is a nonprofit in formation and is not yet a registered 501(c)(3). We are not accepting donations, and no gift is tax-deductible yet.</p>
+<p style="margin: 0">Contact: [YOUR EMAIL] · © 2026 Cistern Arizona</p>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3750}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { joined: false, menuOpen: false }; }
+  renderVals() {
+    return {
+      joined: this.state.joined,
+      notJoined: !this.state.joined,
+      menuOpen: this.state.menuOpen,
+      openMenu: () => this.setState({ menuOpen: true }),
+      closeMenu: () => this.setState({ menuOpen: false }),
+      submit: (e) => { e.preventDefault(); this.setState({ joined: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
