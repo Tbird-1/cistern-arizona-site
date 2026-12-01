@@ -68,9 +68,20 @@ a:hover {
   outline-offset: 3px;
 }
 
-/* Anchored sections land below the top edge, not flush against it. */
+/* Anchored sections land below the sticky header, not under it. */
 [id] {
-  scroll-margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--header-h) + var(--space-2));
+}
+
+section[tabindex='-1']:focus,
+div[tabindex='-1']:focus {
+  outline: none;
+}
+
+@media (max-width: 819px) {
+  :root {
+    --header-h: 68px;
+  }
 }
 
 /* ---- Layout primitives ---- */
@@ -209,5 +220,169 @@ a:hover {
 @media (max-width: 599px) {
   .eyebrow {
     font-size: 0.8125rem;
+  }
+}
+
+/* ---- Desktop/phone copy pairs (owner decision D5; see components/Copy.astro) ---- */
+
+.copy-narrow {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .copy-wide {
+    display: none;
+  }
+
+  .copy-narrow {
+    display: inline;
+  }
+}
+
+/* ---- Sections and cards (from the drafts) ---- */
+
+.band {
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.band > .container {
+  padding-block: var(--space-10);
+}
+
+.section-title {
+  margin: 0;
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.card-ground {
+  border-color: transparent;
+  background: var(--ground);
+}
+
+@media (max-width: 599px) {
+  .band > .container {
+    padding-block: var(--space-6);
+  }
+
+  .section-title {
+    font-size: 1.875rem;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      box-shadow var(--dur-slow) ease-out,
+      border-color var(--dur-slow) ease-out;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card);
+    border-color: var(--border-strong);
+  }
+}
+
+/* ---- Motion (CLAUDE.md: calm, ease-out, all of it off under reduced motion) ----
+ * Content is fully visible by default; animations only run when motion is allowed,
+ * and scroll-driven ones only where the browser supports view timelines.
+ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The headline only moves: fading it in would delay the largest paint. */
+@keyframes rise-move {
+  from {
+    transform: translateY(16px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes water-rise {
+  from {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .in {
+    animation: rise 0.5s var(--ease-out) both;
+  }
+
+  .in-move {
+    animation: rise-move 0.5s var(--ease-out) both;
+  }
+
+  .d1 {
+    animation-delay: 80ms;
+  }
+
+  .d2 {
+    animation-delay: 160ms;
+  }
+
+  .d3 {
+    animation-delay: 240ms;
+  }
+
+  .d4 {
+    animation-delay: 320ms;
+  }
+
+  /* The signature moment: the water line in the logo rises once, slowly. */
+  .logo-water {
+    animation: water-rise 1.6s var(--ease-out) 0.2s both;
+  }
+
+  @supports (animation-timeline: view()) {
+    .rv {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    .rv.s2 {
+      animation-range: entry 8% entry 68%;
+    }
+
+    .rv.s3 {
+      animation-range: entry 16% entry 76%;
+    }
+
+    .rv.s4 {
+      animation-range: entry 24% entry 84%;
+    }
+
+    .bar-fill {
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 300ms;
+    animation-timing-function: ease-out;
   }
 }

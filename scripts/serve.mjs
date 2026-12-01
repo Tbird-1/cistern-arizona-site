@@ -1,5 +1,11 @@
 // Local stand-in for Vercel: serves .vercel/output/static and applies the
 // redirect, header and 404 rules from .vercel/output/config.json, with gzip.
+// Requests Vercel would send to the server function (/api/waitlist/) run the
+// same handler module the function uses (src/lib/waitlist.ts, via Node's type
+// stripping). For tests only, the request header x-gate-waitlist-mode picks the
+// provider's answer without any network call: "offline" (default, no key set),
+// "joined" (provider accepts) or "error" (provider fails). The deployed
+// function has no such switch.
 // The gate scripts test against this so redirects (e.g. /index -> /index/)
 // behave as they will on the preview deploy.
 // Usage: node scripts/serve.mjs [port]   (default 4321). Build first.
@@ -7,6 +13,7 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { handleWaitlist } from '../src/lib/waitlist.ts';
 
 const ROOT = new URL('../.vercel/output/', import.meta.url).pathname;
 const STATIC = join(ROOT, 'static');
@@ -58,6 +65,40 @@ function send(req, res, status, file, extraHeaders) {
   res.end(body);
 }
 
+function readBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.setEncoding('utf8');
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > 20000) req.destroy();
+    });
+    req.on('end', () => resolve(data));
+  });
+}
+
+async function runFunction(req, res, pathname) {
+  if (pathname !== '/api/waitlist/') {
+    res.writeHead(404, { 'content-type': 'text/plain', 'x-gate-serve': SERVE_ID });
+    return res.end('Not found');
+  }
+  const mode = String(req.headers['x-gate-waitlist-mode'] || 'offline');
+  const env = mode === 'offline' ? {} : { WAITLIST_PROVIDER: 'buttondown', WAITLIST_API_KEY: 'gate-fake-key' }; // gate-secrets: fake-value
+  const fakeProvider = async () => (mode === 'joined' ? { status: 201, text: async () => '' } : { status: 500, text: async () => '' });
+  const out = await handleWaitlist(
+    {
+      method: req.method,
+      contentType: req.headers['content-type'] || '',
+      accept: req.headers.accept || '',
+      body: req.method === 'POST' ? await readBody(req) : '',
+    },
+    env,
+    fakeProvider,
+  );
+  res.writeHead(out.status, { ...out.headers, 'x-gate-serve': SERVE_ID });
+  res.end(out.body);
+}
+
 const server = createServer((req, res) => {
   let url;
   try {
@@ -83,6 +124,7 @@ const server = createServer((req, res) => {
       return res.end();
     }
     if (r.headers) Object.assign(extra, r.headers);
+    if (r.dest === '_render') return void runFunction(req, res, url.pathname);
     if (r.dest) {
       const file = fileFor(r.dest);
       if (file) return send(req, res, r.status || 200, file, extra);

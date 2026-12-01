@@ -59,6 +59,21 @@ for (const { file, path } of pages) {
   }
 }
 
+// 4. Waitlist honesty: with no provider configured at build time, the home page must say
+//    up front (before anyone types) that signups aren't open yet.
+{
+  const provider = (process.env.WAITLIST_PROVIDER || '').trim().toLowerCase();
+  const live = provider === 'buttondown' && (process.env.WAITLIST_API_KEY || '').trim() !== '';
+  const home = pages.find((p) => p.path === '/');
+  if (home && !live) {
+    const html = readFileSync(home.file, 'utf8');
+    const formAt = html.indexOf('data-waitlist-form');
+    const noticeAt = html.indexOf('data-waitlist-not-live');
+    if (noticeAt < 0 || !visibleText(html).includes("Signups aren't open yet.")) problems.push('/: waitlist has no "Signups aren\'t open yet." notice while no provider is configured');
+    else if (noticeAt > formAt) problems.push('/: the "not open yet" notice comes after the form instead of before it');
+  }
+}
+
 mkdirSync(REPORT_DIR, { recursive: true });
 const inventory = [...placeholders].map(([text, where]) => ({ text, pages: [...where] }));
 writeFileSync(REPORT_DIR + 'placeholders.json', JSON.stringify(inventory, null, 2));

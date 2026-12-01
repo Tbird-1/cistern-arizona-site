@@ -1,58 +1,109 @@
 ---
 /**
- * Site header from the desktop draft. Labels are the desktop draft's.
- * Stage 3 adds the phone menu (phone draft labels, per owner decision D5);
- * until then the nav wraps on small screens.
+ * Sticky site header (owner Q1). Desktop (820 px and up): logo, section links with a
+ * sliding current-section indicator, "Join the waitlist", theme toggle.
+ * Below 820 px: logo, a compact "Join" button (owner Q2), and a menu button that
+ * opens the slide-down <dialog> menu from the phone draft (the theme toggle lives
+ * in that menu, because four controls do not fit beside the logo at 360 px).
+ * Without JavaScript the menu button is hidden and a plain row of section links
+ * shows under the header instead, so every section stays reachable.
+ * Nav label "Our promises" at every width (owner decision D9).
  */
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
-const path = Astro.url.pathname;
-const links = [
-  { href: '/#how', label: 'How it works' },
-  { href: '/index/', label: 'The Index' },
-  { href: '/#principles', label: 'Principles' },
+const SECTIONS = [
+  { id: 'how', label: 'How it works' },
+  { id: 'index', label: 'The Index' },
+  { id: 'promises', label: 'Our promises' },
 ];
 ---
 
-<header class="site-header">
+<header class="site-header" data-site-header>
   <div class="container header-inner">
-    <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
-      <Logo size={32} />
-      <span class="wordmark">Cistern Arizona</span>
+    <a class="brand" href="/#top" aria-label="Cistern Arizona, back to top">
+      <Logo size={32} class="brand-logo" />
+      <span class="wordmark" aria-hidden="true">Cistern Arizona</span>
     </a>
-    <div class="header-actions">
-      <nav class="main-nav" aria-label="Main">
-        <ul role="list">
-          {
-            links.map((l) => (
-              <li>
-                <a class="nav-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>
-                  {l.label}
-                </a>
-              </li>
-            ))
-          }
-          <li><a class="btn btn-primary" href="/#waitlist">Join the waitlist</a></li>
-        </ul>
-      </nav>
-      <ThemeToggle />
-    </div>
+
+    <nav class="desk-nav" aria-label="Sections">
+      <ul role="list" data-nav-list>
+        {
+          SECTIONS.map((s) => (
+            <li>
+              <a class="nav-link" href={`/#${s.id}`} data-nav-link={s.id}>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+        <li class="nav-indicator" aria-hidden="true" data-nav-indicator></li>
+      </ul>
+    </nav>
+
+    <a class="btn btn-primary header-cta" href="/#waitlist">Join the waitlist</a>
+    <a class="btn btn-primary header-cta-compact" href="/#waitlist" aria-label="Join the waitlist">Join</a>
+
+    <div class="desk-toggle"><ThemeToggle /></div>
+
+    <button class="menu-button" type="button" aria-haspopup="dialog" aria-controls="site-menu" data-menu-open>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+      <span class="visually-hidden">Open menu</span>
+    </button>
   </div>
 </header>
 
+<!-- No-JS section links (phones). Hidden as soon as JavaScript is available. -->
+<nav class="nojs-nav" aria-label="Sections">
+  <ul role="list" class="container">
+    {SECTIONS.map((s) => <li><a href={`/#${s.id}`}>{s.label}</a></li>)}
+  </ul>
+</nav>
+
+<dialog class="menu-sheet" id="site-menu" aria-label="Menu" data-menu>
+  <div class="menu-inner">
+    <div class="menu-top">
+      <button class="menu-close" type="button" data-menu-close>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <span class="visually-hidden">Close menu</span>
+      </button>
+    </div>
+    <nav aria-label="Sections">
+      <ul role="list">
+        {
+          SECTIONS.map((s) => (
+            <li>
+              <a class="menu-item" href={`/#${s.id}`} data-nav-link={s.id} data-menu-link>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="menu-theme"><ThemeToggle showLabel /></div>
+    <a class="btn btn-primary menu-cta" href="/#waitlist" data-menu-link>Join the waitlist</a>
+  </div>
+</dialog>
+
 <style>
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     border-bottom: 1px solid var(--border);
     background: var(--ground);
   }
 
   .header-inner {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    padding-block: 18px;
+    gap: var(--space-3);
+    min-height: var(--header-h);
   }
 
   .brand {
@@ -74,22 +125,15 @@ const links = [
     font-weight: 800;
     font-size: 1.25rem;
     letter-spacing: -0.01em;
+    white-space: nowrap;
   }
 
-  /* Nav and theme toggle wrap as one unit, so the toggle can never be orphaned
-     on a row of its own (it was, between 703 and 762 px). */
-  .header-actions {
+  /* ---- Desktop nav with sliding indicator ---- */
+  .desk-nav ul {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-3);
-  }
-
-  .main-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -107,55 +151,360 @@ const links = [
   }
 
   .nav-link:hover,
-  .nav-link:focus-visible,
-  .nav-link[aria-current='page'] {
+  .nav-link:focus-visible {
     color: var(--ink);
     background-size: 100% 2px;
   }
 
-  /* Forced colors drop background images, so the underline needs a real decoration. */
-  @media (forced-colors: active) {
-    .nav-link:hover,
-    .nav-link:focus-visible,
-    .nav-link[aria-current='page'] {
-      text-decoration: underline 2px;
-      text-underline-offset: 8px;
-    }
+  .nav-link[aria-current='true'] {
+    color: var(--primary);
+  }
+
+  /* One bar that slides under the current section's link (positioned by script). */
+  .nav-indicator {
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    width: 1px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--primary);
+    opacity: 0;
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  .nav-indicator[data-active] {
+    opacity: 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .nav-link {
-      transition: background-size var(--dur-slow) var(--ease-out);
+      transition: background-size var(--dur-slow) var(--ease-out), color var(--dur-base) ease-out;
+    }
+
+    .nav-indicator {
+      transition:
+        transform var(--dur-large) var(--ease-out),
+        opacity var(--dur-base) ease-out;
     }
   }
 
-  /* Below the width where brand, nav and toggle fit on one row: brand and toggle
-     share the top row and the nav takes a full row beneath (Stage 3 adds the phone
-     menu below 600 px). Avoids orphaning the brand or the toggle on a row alone. */
-  @media (max-width: 819px) {
-    .header-actions {
-      display: contents;
+  @media (forced-colors: active) {
+    .nav-link:hover,
+    .nav-link:focus-visible,
+    .nav-link[aria-current='true'] {
+      text-decoration: underline 2px;
+      text-underline-offset: 8px;
     }
 
-    .main-nav {
-      order: 3;
-      width: 100%;
+    .nav-indicator {
+      display: none;
+    }
+  }
+
+  /* ---- Phone controls ---- */
+  .header-cta-compact,
+  .menu-button {
+    display: none;
+  }
+
+  .menu-button,
+  .menu-close {
+    width: var(--touch);
+    height: var(--touch);
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .menu-button:hover,
+  .menu-close:hover {
+    background: var(--tint);
+  }
+
+  .menu-close {
+    display: inline-flex;
+  }
+
+  .nojs-nav {
+    display: none;
+  }
+
+  @media (max-width: 819px) {
+    .desk-nav,
+    .header-cta,
+    .desk-toggle {
+      display: none;
+    }
+
+    .header-inner {
+      gap: var(--space-1);
+    }
+
+    .header-cta-compact {
+      display: inline-flex;
+      padding-inline: 16px;
+    }
+
+    :global(.js) .menu-button {
+      display: inline-flex;
+    }
+
+    :global(html:not(.js)) .nojs-nav {
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nojs-nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-3);
+      margin: 0;
+      padding-block: 4px;
+      list-style: none;
+    }
+
+    .nojs-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch);
+      font-weight: 600;
     }
   }
 
   @media (max-width: 599px) {
-    .header-inner {
-      padding-block: 12px;
-    }
-
     .wordmark {
       font-size: 1.125rem;
     }
 
-    .brand :global(.logo) {
+    .brand {
+      gap: 8px;
+    }
+
+    .brand :global(.brand-logo) {
       width: 28px;
       height: 28px;
     }
+  }
 
+  @media (max-width: 349px) {
+    .wordmark {
+      font-size: 1rem;
+    }
+  }
+
+  /* ---- Slide-down menu (phone draft) ---- */
+  .menu-sheet {
+    position: fixed;
+    inset: 8px 8px auto;
+    width: auto;
+    max-width: 560px;
+    max-height: calc(100dvh - 16px);
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: var(--ground);
+    color: var(--ink);
+    box-shadow: var(--shadow-sheet);
+    overflow: auto;
+  }
+
+  .menu-sheet::backdrop {
+    background: var(--scrim);
+  }
+
+  .menu-inner {
+    padding: 12px;
+  }
+
+  .menu-top {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .menu-sheet ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu-item {
+    display: block;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .menu-item:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
+
+  .menu-item[aria-current='true'] {
+    color: var(--primary);
+  }
+
+  .menu-theme {
+    padding: 8px 16px;
+  }
+
+  .menu-cta {
+    display: flex;
+    width: 100%;
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: 10px;
+    font-size: 1.0625rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-sheet[open] {
+      animation: sheet-drop 320ms var(--ease-out) both;
+    }
+
+    .menu-sheet[open]::backdrop {
+      animation: scrim-fade 250ms ease-out both;
+    }
+
+    .menu-item {
+      transition:
+        background-color var(--dur-base) ease-out,
+        padding-left var(--dur-slow) var(--ease-out);
+    }
+
+    .menu-item:hover {
+      padding-left: 24px;
+    }
+  }
+
+  @keyframes sheet-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.98);
+    }
+  }
+
+  @keyframes scrim-fade {
+    from {
+      opacity: 0;
+    }
   }
 </style>
+
+<script>
+  // ---- Slide-down menu ----
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]');
+  const opener = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  if (menu && opener) {
+    opener.setAttribute('aria-expanded', 'false');
+    opener.addEventListener('click', () => {
+      opener.setAttribute('aria-expanded', 'true');
+      menu.showModal();
+    });
+    menu.addEventListener('close', () => {
+      opener.setAttribute('aria-expanded', 'false');
+      if (!menu.dataset.navigating) opener.focus();
+      delete menu.dataset.navigating;
+    });
+    menu.querySelector('[data-menu-close]')?.addEventListener('click', () => menu.close());
+    // Keep focus inside the open menu (a native modal lets Tab reach the browser UI).
+    menu.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const items = [...menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter((el) => el.checkVisibility());
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+    // A tap on the dimmed backdrop lands on the <dialog> itself, outside .menu-inner.
+    menu.addEventListener('click', (e) => {
+      if (e.target === menu) menu.close();
+    });
+    // Link taps: close the menu, then move to the section and put focus there.
+    for (const link of menu.querySelectorAll<HTMLAnchorElement>('[data-menu-link]')) {
+      link.addEventListener('click', (e) => {
+        if (link.pathname !== location.pathname) return; // e.g. from the 404 page: normal navigation
+        const target = document.querySelector<HTMLElement>(link.hash);
+        if (!target) return;
+        e.preventDefault();
+        menu.dataset.navigating = '1';
+        menu.close();
+        history.pushState(null, '', link.hash);
+        const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+        target.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  // ---- Current-section indicator (desktop nav and phone menu) ----
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+  const indicator = document.querySelector<HTMLElement>('[data-nav-indicator]');
+  const list = document.querySelector<HTMLElement>('[data-nav-list]');
+  const ids = [...new Set(links.map((l) => l.dataset.navLink!))];
+  let current: string | null = null;
+
+  function setCurrent(id: string | null) {
+    current = id;
+    for (const l of links) {
+      if (l.dataset.navLink === id) l.setAttribute('aria-current', 'true');
+      else l.removeAttribute('aria-current');
+    }
+    if (!indicator || !list) return;
+    const active = id ? list.querySelector<HTMLElement>(`[data-nav-link="${id}"]`) : null;
+    if (!active || !active.offsetWidth) {
+      indicator.removeAttribute('data-active');
+      return;
+    }
+    const lr = list.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    indicator.style.transform = `translateX(${ar.left - lr.left}px) scaleX(${ar.width})`;
+    indicator.setAttribute('data-active', '');
+  }
+
+  // The current section is the last one whose top has passed a line 40% down the viewport.
+  function update() {
+    const line = innerHeight * 0.4;
+    let found: string | null = null;
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= line && el.getBoundingClientRect().bottom > 0) found = id;
+    }
+    // Past the last section (waitlist, footer): no section link is current.
+    const last = ids.length ? document.getElementById(ids[ids.length - 1]) : null;
+    if (found && last && found === last.id && last.getBoundingClientRect().bottom < line) found = null;
+    if (found !== current) setCurrent(found);
+  }
+
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      update();
+    });
+  };
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', () => {
+    current = undefined as unknown as null;
+    schedule();
+  });
+  update();
+</script>

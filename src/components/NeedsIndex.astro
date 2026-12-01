@@ -1,0 +1,449 @@
+---
+/**
+ * The Index: the five-county bar chart from the drafts, then two <details> that
+ * work without JavaScript: all 15 counties, and how the score works.
+ * Every number comes from data/index-v0.1.json (src/data/needsIndex.ts).
+ * The "test run, not live grants" label = the eyebrow's "Test run" + the chart
+ * note's "not live grants", and the table caption carries both.
+ */
+import Copy from './Copy.astro';
+import { counties, needsIndex, score, topCounties, usd } from '../data/needsIndex';
+---
+
+<section id="index" class="index container" aria-labelledby="index-title" tabindex="-1">
+  <div class="index-text">
+    <p class="eyebrow rv" data-test-label="eyebrow">Index v0.1 · Food security · Test run</p>
+    <h2 id="index-title" class="section-title rv">The Arizona Needs Index</h2>
+    <p class="intro rv">
+      <Copy
+        wide="Need isn't spread evenly. Our first test scores each county from 0 to 100 using Census poverty data. Rural counties with long-term poverty rise to the top, while the biggest counties still receive the most dollars because more people there need help."
+        narrow="Our first test scores each county from 0 to 100. Rural counties with long-term poverty rise to the top."
+      />
+    </p>
+    <p class="method-link rv">
+      <a href="#index-details" data-open-details>
+        <Copy wide="Read the full method and all 15 counties" narrow="Read the full method" />
+      </a>
+    </p>
+  </div>
+
+  <figure class="chart rv s2" data-chart>
+    <figcaption>
+      <Copy wide="Highest need scores, food security" narrow="Highest need scores" />
+    </figcaption>
+    <ul class="bars" role="list">
+      {
+        topCounties.map((c) => (
+          <li class="bar-row" data-county={c.county} data-score={Math.round(c.severity)}>
+            <span class="bar-name">{c.county}</span>
+            <span class="bar-track" aria-hidden="true">
+              <span class="bar-fill" style={`width: ${Math.round(c.severity)}%`} />
+            </span>
+            <span class="bar-value">{Math.round(c.severity)}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="note" data-test-label="chart-note">
+      <Copy
+        wide="Test scores from U.S. Census poverty estimates. These are not live grants."
+        narrow="Test scores from U.S. Census poverty estimates. Not live grants."
+      />
+    </p>
+  </figure>
+
+  <div id="index-details" class="details-group" tabindex="-1">
+    <details class="disclosure" data-details="counties">
+      <summary>See all 15 counties</summary>
+      <div class="disclosure-body">
+        <div class="table-wrap">
+          <table>
+            <caption data-test-label="table-caption">
+              All 15 counties, Index v0.1 test run. Allocations are from a {usd(needsIndex.test_pool_usd)} test pool, not
+              live grants.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">County</th>
+                <th scope="col" class="num">Need score <span class="unit">(0–100)</span></th>
+                <th scope="col">Rural</th>
+                <th scope="col" class="num">Test allocation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                counties.map((c) => (
+                  <tr data-county={c.county}>
+                    <th scope="row">{c.county}</th>
+                    <td class="num">{score(c.severity)}</td>
+                    <td>{c.rural ? 'Yes' : 'No'}</td>
+                    <td class="num">{usd(c.grant)}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="source">Source: {needsIndex.source}. [PLACEHOLDER: data year]</p>
+      </div>
+    </details>
+
+    <details class="disclosure" data-details="method">
+      <summary>How the score works</summary>
+      <div class="disclosure-body prose">
+        <p>
+          Each county's need score combines four public measures: poverty (40%), child poverty (30%), persistent
+          poverty (15%) and rural status (15%).
+        </p>
+        <p>
+          In each grant round, 90% of the pool is shared by need score, and 10% is set aside for rural counties.
+        </p>
+        <p>The minimum grant is $500.</p>
+        <p>
+          When AI spots a new need in Arizona news, it can add a news adjustment to a county's share, capped at +10%.
+        </p>
+        <p>AI only flags: a person approves every flag, and a grants committee approves every grant.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<style>
+  .index {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--space-7);
+    align-items: start;
+    padding-block: var(--space-11);
+  }
+
+  .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .intro {
+    margin: 20px 0 0;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .method-link {
+    margin: 20px 0 0;
+    font-size: 1.0625rem;
+  }
+
+  .method-link a {
+    display: inline-block;
+    padding-block: 10px;
+    font-weight: 600;
+  }
+
+  .chart {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  figcaption {
+    margin-bottom: var(--space-3);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.125rem;
+  }
+
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bar-name {
+    flex: none;
+    width: 96px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 14px;
+    border-radius: 6px;
+    background: var(--bar-track);
+  }
+
+  .bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: var(--primary);
+    transform-origin: left;
+  }
+
+  .bar-value {
+    flex: none;
+    width: 36px;
+    text-align: right;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note {
+    margin: var(--space-3) 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--caption);
+  }
+
+  /* ---- Details ---- */
+  .details-group {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .disclosure {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 56px;
+    padding: 12px var(--space-3);
+    border-radius: var(--radius-md);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.125rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Chevron that turns when open (text, so it survives forced colors). */
+  summary::after {
+    content: '';
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-3px) rotate(45deg);
+  }
+
+  details[open] > summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  summary:hover {
+    color: var(--primary);
+  }
+
+  .disclosure-body {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .prose p {
+    max-width: var(--measure);
+    margin: 0 0 12px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .prose p:last-child {
+    margin-bottom: 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  caption {
+    padding-bottom: 12px;
+    text-align: left;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--caption);
+  }
+
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  thead th {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--muted);
+    vertical-align: bottom;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .unit {
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .source {
+    margin: 12px 0 0;
+    font-size: 0.875rem;
+    color: var(--caption);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after {
+      transition: transform var(--dur-slow) var(--ease-out);
+    }
+
+    summary {
+      transition: color var(--dur-base) ease-out;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .index {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+  }
+
+  /* Phone draft: link sits after the chart. */
+  @media (max-width: 599px) {
+    .index {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block: var(--space-6);
+    }
+
+    .index-text {
+      display: contents;
+    }
+
+    .eyebrow {
+      margin-bottom: 10px;
+    }
+
+    .intro {
+      margin-top: 14px;
+      font-size: 1rem;
+    }
+
+    .chart {
+      order: 1;
+      margin-top: var(--space-3);
+      padding: 22px;
+    }
+
+    .method-link {
+      order: 2;
+      margin-top: 18px;
+      font-size: 1rem;
+    }
+
+    .details-group {
+      order: 3;
+      margin-top: var(--space-2);
+    }
+
+    figcaption {
+      margin-bottom: 18px;
+      font-size: 1rem;
+    }
+
+    .bars {
+      gap: 14px;
+    }
+
+    .bar-row {
+      gap: 10px;
+    }
+
+    .bar-name {
+      width: 84px;
+      font-size: 0.875rem;
+    }
+
+    .bar-track {
+      height: 12px;
+    }
+
+    .bar-value {
+      width: 30px;
+      font-size: 0.875rem;
+    }
+
+    .note {
+      margin-top: 18px;
+      font-size: 0.8125rem;
+    }
+
+    summary {
+      padding-inline: var(--space-2);
+      font-size: 1rem;
+    }
+
+    .disclosure-body {
+      padding: 0 var(--space-2) var(--space-2);
+    }
+
+    th,
+    td {
+      padding: 10px 6px;
+      font-size: 0.875rem;
+    }
+  }
+</style>
+
+<script>
+  // "Read the full method…" also opens the details (the method on phones; both on wider screens).
+  // Without JavaScript the link still lands on the group heading above them.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-details]')) {
+    link.addEventListener('click', () => {
+      const wide = matchMedia('(min-width: 600px)').matches;
+      for (const d of document.querySelectorAll<HTMLDetailsElement>('#index-details [data-details]')) {
+        if (d.dataset.details === 'method' || wide) d.open = true;
+      }
+    });
+  }
+</script>

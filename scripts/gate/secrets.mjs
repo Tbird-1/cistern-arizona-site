@@ -27,6 +27,20 @@ const PATTERNS = [
   [/\b[A-Z0-9_]*(KEY|TOKEN|SECRET|PASSWORD)\b\s*[:=]\s*["']?[^\s"'#]{8,}/, 'credential-named variable with a value'],
 ];
 
+// A line is exempt only if its value is read from the environment, or it carries an
+// explicit, reviewable marker for an obviously fake test value.
+const FAKE_MARKER = 'gate-secrets: fake-value';
+const ENV_READ = /[:=]\s*(process\.env|import\.meta\.env)\b/;
+function flag(line) {
+  if (line.includes(FAKE_MARKER)) return null;
+  for (const [re, what] of PATTERNS) {
+    if (!re.test(line)) continue;
+    if (what === 'credential-named variable with a value' && ENV_READ.test(line)) continue;
+    return what;
+  }
+  return null;
+}
+
 const problems = [];
 for (const f of files) {
   if (/(^|\/)\.env(\.|$)/.test(f) && !f.endsWith('.env.example')) problems.push(`${f}: .env file is tracked`);
@@ -39,7 +53,10 @@ for (const f of files) {
   if (!st.isFile() || st.size > 2_000_000) continue;
   const text = readFileSync(f, 'utf8');
   if (text.includes('\u0000')) continue; // binary
-  for (const [re, what] of PATTERNS) if (re.test(text)) problems.push(`${f}: looks like a ${what}`);
+  for (const [i, line] of text.split('\n').entries()) {
+    const what = flag(line);
+    if (what) problems.push(`${f}:${i + 1}: looks like a ${what}`);
+  }
 }
 
 // .env.example documents names only.
@@ -75,7 +92,8 @@ if (base) {
     else if (line.startsWith('+++ b/')) file = line.slice(6);
     else if (line.startsWith('+') && !line.startsWith('+++')) {
       addedLines++;
-      for (const [re, what] of PATTERNS) if (re.test(line)) problems.push(`history ${commit} ${file}: looks like a ${what}`);
+      const what = flag(line.slice(1));
+      if (what) problems.push(`history ${commit} ${file}: looks like a ${what}`);
     }
   }
 }

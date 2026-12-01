@@ -10,10 +10,10 @@ const site = process.env.SITE_URL || 'https://cistern-arizona.example';
 export default defineConfig({
   site,
   output: 'static',
-  // 'always' makes the Vercel adapter emit a 308 from /index to /index/ that runs
-  // before the filesystem lookup, so /index never resolves to the home page.
+  // One canonical URL per path. The waitlist form posts to /api/waitlist/ (with
+  // the slash); Vercel 308-redirects slashless paths before any lookup.
   trailingSlash: 'always',
   build: { format: 'directory', inlineStylesheets: 'always' },
   adapter: vercel({ webAnalytics: { enabled: false } }),
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.includes('404') })],
 });

@@ -3,12 +3,18 @@
  * Light/dark switch. Hidden until JavaScript runs (the .js class is set by the
  * inline script in Base.astro), so a no-JS visitor never sees a dead control;
  * they get the OS theme through CSS alone.
- * The choice is remembered in localStorage under "theme".
+ * The choice is remembered in localStorage under "theme". Switching fades
+ * smoothly (a same-page view transition) unless reduced motion is requested.
+ * `showLabel` shows the "Dark theme" label beside the icon (used in the phone menu).
  */
+interface Props {
+  showLabel?: boolean;
+}
+const { showLabel = false } = Astro.props;
 ---
 
-<button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle>
-  <span class="visually-hidden">Dark theme</span>
+<button class:list={['theme-toggle', { labelled: showLabel }]} type="button" aria-pressed="false" data-theme-toggle>
+  <span class:list={[{ 'visually-hidden': !showLabel }, 'toggle-label']}>Dark theme</span>
   <svg class="icon icon-moon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
   </svg>
@@ -35,6 +41,18 @@
 
   :global(.js) .theme-toggle {
     display: inline-flex;
+  }
+
+  .theme-toggle.labelled {
+    width: auto;
+    gap: 10px;
+    padding-inline: 14px;
+    font-weight: 600;
+  }
+
+  /* Labelled variant: label first, icon after it. */
+  .labelled .icon {
+    order: 2;
   }
 
   @media (forced-colors: active) {
@@ -73,7 +91,7 @@
     }
   }
 
-  function setTheme(theme: 'light' | 'dark') {
+  function applyTheme(theme: 'light' | 'dark') {
     (window as unknown as { __applyTheme: (t: string) => void }).__applyTheme(theme);
     try {
       localStorage.setItem('theme', theme);
@@ -81,6 +99,16 @@
       /* Private mode or storage blocked: the choice lasts for this page only. */
     }
     sync();
+  }
+
+  // Fade between themes with a same-page view transition where supported.
+  function setTheme(theme: 'light' | 'dark') {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      doc.startViewTransition(() => applyTheme(theme));
+    } else {
+      applyTheme(theme);
+    }
   }
 
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {

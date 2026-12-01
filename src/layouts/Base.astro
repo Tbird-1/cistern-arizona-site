@@ -11,9 +11,12 @@ interface Props {
   /** Page title without the site name; omit on the home page. */
   title?: string;
   description: string;
+  /** Keep this page out of search results and the sitemap (the 404 page). */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
+const ogImage = new URL('/og.png', Astro.site);
 const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -25,7 +28,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#F7F4EF" media="(prefers-color-scheme: light)" data-theme-color="light" />
     <meta name="theme-color" content="#0C1A1C" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
@@ -37,6 +40,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cistern Arizona: Every dollar, sent where Arizona needs it most." />
+    <meta name="twitter:card" content="summary_large_image" />
     <!--
       Runs before first paint: applies a saved theme choice (no flash), points both
       theme-color metas at that theme so the mobile browser bar matches the page,

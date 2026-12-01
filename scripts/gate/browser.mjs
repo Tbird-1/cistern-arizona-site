@@ -9,24 +9,28 @@
 // Plus, per page: a 320–1440 px width sweep (no horizontal scroll, no control
 // orphaned on its own header row), JavaScript-off render, keyboard Tab walk
 // (no traps, every focusable reached, focus ring at least 3:1 against its
-// background), screenshots at 390 and 1440 px; and site-wide: theme choice persists
-// and is applied on the first painted frame (both OS/saved mismatches), and /index
-// redirects to the Needs Index.
+// background, focused element not hidden under the sticky header); and site-wide:
+// theme choice persists and is applied on the first painted frame (both OS/saved
+// mismatches), and the removed /index route ends at the 404 page.
+// The single-page checks (first-screen CTA, numbers vs the JSON, test-run labels,
+// duplicated copy, <details>, phone menu, method link, nav indicator, waitlist
+// outcomes, reduced-motion axe, screenshots) are in the "Single page" block below.
 // Usage: node scripts/gate/browser.mjs [baseURL]   (default http://127.0.0.1:4321; start scripts/serve.mjs first)
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { builtPages, REPORT_DIR } from './pages.mjs';
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
 const ORIGIN = new URL(BASE).origin;
 const ALLOWED_THIRD_PARTY = (process.env.GATE_ALLOWED_ORIGINS || '').split(',').filter(Boolean);
 const WIDTHS = [360, 390, 430, 1440];
+// Real device heights, so "first screen" means what a phone actually shows.
+const HEIGHT = { 360: 640, 390: 844, 430: 932, 1440: 900 };
 const PHONE = new Set([360, 390, 430]);
-const SHOT_WIDTHS = new Set([390, 1440]);
 const THEMES = ['light', 'dark'];
 
-const pages = builtPages().filter((p) => !p.path.endsWith('.html')); // 404.html etc. checked via a missing URL
+const pages = builtPages(); // "/" and "/404.html"
 const problems = [];
 const report = { base: BASE, pages: {}, keyboard: {}, site: {} };
 const fail = (msg) => problems.push(msg);
@@ -35,19 +39,18 @@ mkdirSync(REPORT_DIR + 'screens', { recursive: true });
 const browser = await chromium.launch();
 
 const FONT_DELAY_MS = 1500;
-// Below 600 px the Stage 1 header is a temporary wrapped nav; Stage 3 replaces it
-// with the phone menu and lowers this to 320 so the orphan check covers every width.
-const ORPHAN_CHECK_FROM = 600;
+const ORPHAN_CHECK_FROM = 320;
 
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({
-    viewport: { width: opts.width || 1440, height: opts.width && PHONE.has(opts.width) ? 844 : 900 },
+    viewport: { width: opts.width || 1440, height: opts.height || HEIGHT[opts.width] || 900 },
     deviceScaleFactor: opts.width && PHONE.has(opts.width) ? 2 : 1,
     hasTouch: !!(opts.width && PHONE.has(opts.width)),
     isMobile: !!(opts.width && PHONE.has(opts.width)),
     colorScheme: opts.theme || 'light',
     reducedMotion: opts.reducedMotion || 'no-preference',
     javaScriptEnabled: opts.js !== false,
+    extraHTTPHeaders: opts.headers || {},
   });
   const page = await ctx.newPage();
   if (opts.delayFonts) {
@@ -86,7 +89,7 @@ const SMALL_TARGETS = () => {
   const out = [];
   for (const el of document.querySelectorAll(sel)) {
     const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('[aria-hidden="true"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) continue;
     if (el.classList.contains('skip-link')) continue; // off-screen until focused
@@ -134,11 +137,6 @@ for (const { path } of pages) {
       r.thirdParty = [...thirdParty];
       for (const u of thirdParty) fail(`${path} ${key}: third-party request ${u}`);
 
-      if (SHOT_WIDTHS.has(width)) {
-        const name = `${path === '/' ? 'home' : path.replace(/\//g, '')}-${key}.png`;
-        await page.screenshot({ path: `${REPORT_DIR}screens/${name}`, fullPage: true });
-        r.screenshot = `screens/${name}`;
-      }
       report.pages[path][key] = r;
       await ctx.close();
     }
@@ -156,7 +154,7 @@ for (const { path } of pages) {
       const issue = await page.evaluate((checkOrphans) => {
         if (document.documentElement.scrollWidth > document.documentElement.clientWidth) return 'horizontal scroll';
         if (!checkOrphans) return null;
-        const items = [...document.querySelectorAll('header .brand, header nav li, header [data-theme-toggle]')]
+        const items = [...document.querySelectorAll('header .brand, header nav li:not([aria-hidden]), header .btn, header [data-theme-toggle], header [data-menu-open]')]
           .filter((el) => el.getClientRects().length)
           .map((el) => ({ el, r: el.getBoundingClientRect() }));
         for (const a of items) {
@@ -187,14 +185,16 @@ for (const { path } of pages) {
         // Readable, not merely present: rules out visually-hidden or 1px tricks.
         return r.width >= 200 && r.height >= 16 && parseFloat(cs.fontSize) >= 12 && cs.opacity !== '0' && cs.visibility === 'visible';
       })(),
-      navLinks: document.querySelectorAll('nav a[href]').length,
+      navLinks: [...document.querySelectorAll('nav a[href]')].filter((a) => a.getClientRects().length).length,
+      menuButtonVisible: !!document.querySelector('[data-menu-open]')?.getClientRects().length,
       toggleVisible: !!document.querySelector('[data-theme-toggle]')?.getClientRects().length,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
     report.pages[path].nojs = nojs;
     if (!nojs.h1Visible) fail(`${path} no-JS: h1 not visible`);
     if (!nojs.notice) fail(`${path} no-JS: legal notice not visible`);
-    if (!nojs.navLinks) fail(`${path} no-JS: no nav links`);
+    if (nojs.navLinks < 3) fail(`${path} no-JS: only ${nojs.navLinks} visible section links (need 3)`);
+    if (nojs.menuButtonVisible) fail(`${path} no-JS: menu button visible but cannot open the menu`);
     if (nojs.toggleVisible) fail(`${path} no-JS: theme toggle visible but cannot work`);
     if (nojs.overflow > 0) fail(`${path} no-JS: horizontal scroll`);
     await ctx.close();
@@ -202,16 +202,17 @@ for (const { path } of pages) {
 
   // Keyboard: Tab through the page. Fails on a focus trap (cap reached without
   // wrapping), on any visible focusable element never reached, and on a focus ring
-  // with less than 3:1 contrast against the background behind it.
+  // with less than 3:1 contrast against the background behind it. Reduced motion,
+  // so focus scrolling is instant and positions are final when measured.
   {
-    const { ctx, page } = await newPage({ width: 1440 });
+    const { ctx, page } = await newPage({ width: 1440, reducedMotion: 'reduce' });
     await page.goto(url);
     const expected = await page.evaluate(() => {
       const sel = 'a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
       let n = 0;
       for (const el of document.querySelectorAll(sel)) {
-        const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[inert],[hidden]')) continue;
+        if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('[inert],[hidden],[aria-hidden="true"]')) continue;
+        if (el.getAttribute('tabindex') === '-1') continue;
         el.setAttribute('data-gate-focusable', String(n++));
       }
       return n;
@@ -249,10 +250,14 @@ for (const { path } of pages) {
           ringContrast = (x + 0.05) / (y + 0.05);
         }
         const r = el.getBoundingClientRect();
+        // WCAG 2.4.11: the focused element must not be hidden under the sticky header.
+        const top = document.elementFromPoint(r.left + r.width / 2, Math.max(0, r.top) + Math.min(r.height, 8) / 2);
+        const obscured = !!top && !el.contains(top) && !!top.closest('header') && !el.closest('header');
         return {
+          obscured,
           idx: el.getAttribute('data-gate-focusable'),
           tag: el.tagName.toLowerCase(),
-          label: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40),
+          label: (el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40),
           ringContrast: Math.round(ringContrast * 100) / 100,
           onScreen: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
         };
@@ -283,6 +288,7 @@ for (const { path } of pages) {
     for (const s of stops) {
       if (s.ringContrast < 3) fail(`${path} keyboard: focus ring on ${s.tag} "${s.label}" is ${s.ringContrast}:1 against its background (needs 3:1)`);
       if (!s.onScreen) fail(`${path} keyboard: focused ${s.tag} "${s.label}" is off screen`);
+      if (s.obscured) fail(`${path} keyboard: focused ${s.tag} "${s.label}" is hidden under the sticky header`);
     }
     // Skip link must move focus to main.
     await page.goto(url);
@@ -301,10 +307,11 @@ const GROUND = { light: 'rgb(247, 244, 239)', dark: 'rgb(12, 26, 28)' };
 {
   const { ctx, page } = await newPage({ width: 1440, theme: 'light' });
   await page.goto(BASE + '/');
-  await page.click('[data-theme-toggle]');
+  await page.click('[data-theme-toggle] >> visible=true');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 2000 }).catch(() => {});
   const afterClick = await page.evaluate(() => document.documentElement.dataset.theme);
-  const pressed = await page.getAttribute('[data-theme-toggle]', 'aria-pressed');
-  await page.goto(BASE + '/index/');
+  const pressed = await page.getAttribute('[data-theme-toggle] >> visible=true', 'aria-pressed');
+  await page.reload();
   const persisted = await page.evaluate(() => document.documentElement.dataset.theme);
   report.site.theme = { afterClick, pressed, persisted };
   if (afterClick !== 'dark' || pressed !== 'true') fail(`theme: toggle did not switch to dark (theme=${afterClick}, aria-pressed=${pressed})`);
@@ -323,7 +330,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     };
     requestAnimationFrame(sample);
   });
-  await page.goto(BASE + '/index/');
+  await page.reload();
   await page.waitForTimeout(200);
   const frames = await page.evaluate(() => window.__frames);
   const themeColor = await page.evaluate(() => [...document.querySelectorAll('meta[name=theme-color]')].map((m) => m.content));
@@ -335,14 +342,286 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   await ctx.close();
 }
 
-// Redirect: /index must land on the Needs Index, never the home page.
+// Removed route: /index (Stage 1's stub) must end at the 404 page, which links home.
 {
   const { ctx, page } = await newPage({ width: 1440 });
   const res = await page.goto(BASE + '/index');
   const h1 = await page.textContent('h1');
-  report.site.redirect = { finalUrl: page.url(), status: res?.status(), h1 };
-  if (!page.url().endsWith('/index/') || !/Needs Index/.test(h1 || '')) fail(`redirect: /index ended at ${page.url()} with h1 "${h1}"`);
+  const home = await page.locator('main a[href="/"]').count();
+  report.site.removedIndex = { finalUrl: page.url(), status: res?.status(), h1, home };
+  if (res?.status() !== 404 || !/not found/i.test(h1 || '') || !home) fail(`removed route: /index gave HTTP ${res?.status()} "${h1}" (want 404 page with a link home)`);
   await ctx.close();
+}
+
+// ---- Single page (Stage 2): checks specific to the one-page site ----
+{
+  const data = JSON.parse(readFileSync(new URL('../../data/index-v0.1.json', import.meta.url), 'utf8'));
+  const counties = [...data.counties].sort((a, b) => b.severity - a.severity);
+  const usd = (n) => `$${n.toLocaleString('en-US')}`;
+  const visible = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length)`;
+  const sp = (report.singlePage = {});
+
+  // 1. "Join the waitlist" fully visible in the first screen, uncovered, at every device size.
+  sp.cta = {};
+  for (const width of WIDTHS) {
+    const { ctx, page } = await newPage({ width, reducedMotion: 'reduce' });
+    await page.goto(BASE + '/');
+    await page.evaluate(() => document.fonts.ready);
+    const found = await page.evaluate(() => {
+      for (const a of document.querySelectorAll('a[href$="#waitlist"]')) {
+        const r = a.getBoundingClientRect();
+        if (!r.width || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        if (hit && (hit === a || a.contains(hit))) return { text: a.textContent.trim(), bottom: Math.round(r.bottom) };
+      }
+      return null;
+    });
+    sp.cta[`${width}x${HEIGHT[width]}`] = found;
+    if (!found) fail(`first screen ${width}x${HEIGHT[width]}: no fully visible "Join the waitlist" link`);
+    await ctx.close();
+  }
+
+  // 2-4. Numbers vs the JSON, test-run labels, and no sentence rendered twice, at 390 and 1440.
+  for (const width of [390, 1440]) {
+    const { ctx, page } = await newPage({ width, reducedMotion: 'reduce' });
+    await page.goto(BASE + '/');
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    const got = await page.evaluate(() => ({
+      bars: [...document.querySelectorAll('.bar-row')].map((r) => ({
+        county: r.querySelector('.bar-name').innerText.trim(),
+        value: r.querySelector('.bar-value').innerText.trim(),
+        width: r.querySelector('.bar-fill').style.width,
+      })),
+      rows: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => [...tr.children].map((c) => c.innerText.trim())),
+      eyebrow: document.querySelector('[data-test-label="eyebrow"]')?.innerText || '',
+      note: document.querySelector('[data-test-label="chart-note"]')?.innerText || '',
+      caption: document.querySelector('[data-test-label="table-caption"]')?.innerText || '',
+    }));
+    const expBars = counties.slice(0, 5).map((c) => ({ county: c.county, value: String(Math.round(c.severity)), width: `${Math.round(c.severity)}%` }));
+    if (JSON.stringify(got.bars) !== JSON.stringify(expBars)) fail(`numbers ${width}: bar chart ${JSON.stringify(got.bars)} != JSON ${JSON.stringify(expBars)}`);
+    const expRows = counties.map((c) => [c.county, c.severity.toFixed(1), c.rural ? 'Yes' : 'No', usd(c.grant)]);
+    if (JSON.stringify(got.rows) !== JSON.stringify(expRows)) fail(`numbers ${width}: county table does not match the JSON`);
+    if (!/test run/i.test(got.eyebrow)) fail(`labels ${width}: eyebrow lacks "Test run" ("${got.eyebrow}")`);
+    if (!/not live grants/i.test(got.note)) fail(`labels ${width}: chart note lacks "not live grants" ("${got.note}")`);
+    if (!/test run/i.test(got.caption) || !/not live grants/i.test(got.caption)) fail(`labels ${width}: table caption lacks "test run" + "not live grants"`);
+    const dupes = await page.evaluate(() => {
+      const seen = new Map();
+      for (const el of document.querySelectorAll('p, h1, h2, h3, figcaption, caption, summary, li')) {
+        if (!el.getClientRects().length || el.querySelector('p, li')) continue;
+        const t = el.innerText.trim().replace(/\s+/g, ' ');
+        if (t.length < 25) continue;
+        seen.set(t, (seen.get(t) || 0) + 1);
+      }
+      return [...seen].filter(([, n]) => n > 1).map(([t]) => t.slice(0, 60));
+    });
+    for (const d of dupes) fail(`copy ${width}: rendered twice: "${d}"`);
+    sp[`text-${width}`] = { bars: got.bars.length, rows: got.rows.length, dupes };
+    await ctx.close();
+  }
+
+  // 5. <details>: keyboard on, JS on; and click with JS off.
+  {
+    const { ctx, page } = await newPage({ width: 1440 });
+    await page.goto(BASE + '/');
+    for (const key of ['counties', 'method']) {
+      const sum = page.locator(`[data-details="${key}"] > summary`);
+      await sum.focus();
+      await page.keyboard.press('Enter');
+      const open1 = await page.locator(`[data-details="${key}"]`).evaluate((d) => d.open);
+      await page.keyboard.press('Space');
+      const open2 = await page.locator(`[data-details="${key}"]`).evaluate((d) => d.open);
+      if (!open1 || open2) fail(`details "${key}": keyboard toggle failed (Enter→${open1}, Space→${open2})`);
+    }
+    await ctx.close();
+    const nj = await newPage({ width: 390, js: false });
+    await nj.page.goto(BASE + '/');
+    for (const key of ['counties', 'method', 'privacy']) {
+      await nj.page.locator(`[data-details="${key}"] > summary`).click();
+      if (!(await nj.page.locator(`[data-details="${key}"]`).evaluate((d) => d.open))) fail(`details "${key}": does not open with JavaScript off`);
+    }
+    await nj.ctx.close();
+  }
+
+  // 6. Phone menu: opens, keeps focus inside, Escape closes and returns focus; links close it and move.
+  {
+    const { ctx, page } = await newPage({ width: 390 });
+    await page.goto(BASE + '/');
+    const btn = page.locator('[data-menu-open]');
+    await btn.click();
+    const open = await page.evaluate(() => document.querySelector('[data-menu]').open);
+    let escaped = 0;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      if (!(await page.evaluate(() => !!document.activeElement?.closest('[data-menu]')))) escaped++;
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    const afterEsc = await page.evaluate(() => ({ open: document.querySelector('[data-menu]').open, focus: document.activeElement?.hasAttribute('data-menu-open'), expanded: document.querySelector('[data-menu-open]').getAttribute('aria-expanded') }));
+    await btn.click();
+    await page.locator('[data-menu] a[href="/#index"]').click();
+    await page.waitForTimeout(800);
+    const afterLink = await page.evaluate(() => ({ open: document.querySelector('[data-menu]').open, hash: location.hash, top: document.getElementById('index').getBoundingClientRect().top }));
+    await btn.click();
+    await page.mouse.click(195, 820); // the dimmed backdrop below the sheet
+    const afterBackdrop = await page.evaluate(() => document.querySelector('[data-menu]').open);
+    sp.menu = { open, escaped, afterEsc, afterLink, afterBackdrop };
+    if (!open) fail('menu: did not open');
+    if (escaped) fail(`menu: focus left the open menu ${escaped} time(s) in 12 Tabs`);
+    if (afterEsc.open || !afterEsc.focus || afterEsc.expanded !== 'false') fail(`menu: Escape did not close it and return focus (${JSON.stringify(afterEsc)})`);
+    if (afterLink.open || afterLink.hash !== '#index' || Math.abs(afterLink.top - 68 - 16) > 30) fail(`menu: link did not close the menu and land on the section (${JSON.stringify(afterLink)})`);
+    if (afterBackdrop) fail('menu: tapping the backdrop did not close it');
+    await ctx.close();
+  }
+
+  // 7. "Read the full method" lands on the details group; with JS it opens the method (and the table on wide screens).
+  for (const [width, js] of [[1440, true], [390, true], [390, false]]) {
+    const { ctx, page } = await newPage({ width, js, reducedMotion: 'reduce' });
+    await page.goto(BASE + '/');
+    await page.locator('[data-open-details]').click();
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({
+      hash: location.hash,
+      method: document.querySelector('[data-details="method"]').open,
+      counties: document.querySelector('[data-details="counties"]').open,
+      privacy: document.querySelector('[data-details="privacy"]').open,
+      top: document.getElementById('index-details').getBoundingClientRect().top,
+      header: document.querySelector('header').getBoundingClientRect().bottom,
+      vh: innerHeight,
+    }));
+    sp[`methodLink-${width}-${js ? 'js' : 'nojs'}`] = r;
+    if (r.hash !== '#index-details' || r.top < r.header - 1 || r.top > r.vh) fail(`method link ${width} ${js ? 'JS' : 'no-JS'}: did not land on the details (${JSON.stringify(r)})`);
+    if (js && !r.method) fail(`method link ${width}: "How the score works" not opened`);
+    if (js && width === 1440 && !r.counties) fail('method link 1440: "See all 15 counties" not opened');
+    if (r.privacy) fail(`method link ${width}: also opened the footer's Privacy section`);
+    await ctx.close();
+  }
+
+  // 8. Nav indicator follows the section; anchored headings are not hidden under the sticky header.
+  {
+    const { ctx, page } = await newPage({ width: 1440, reducedMotion: 'reduce' });
+    await page.goto(BASE + '/');
+    const seen = {};
+    for (const id of ['how', 'index', 'promises']) {
+      await page.evaluate((i) => document.getElementById(i).scrollIntoView(), id);
+      await page.waitForTimeout(150);
+      seen[id] = await page.evaluate(() => document.querySelector('.desk-nav [aria-current="true"]')?.dataset.navLink || null);
+      if (seen[id] !== id) fail(`nav indicator: at #${id} the current link is ${seen[id]}`);
+      const indicator = await page.evaluate(() => document.querySelector('[data-nav-indicator]')?.hasAttribute('data-active'));
+      if (!indicator) fail(`nav indicator: bar not shown at #${id}`);
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    seen.top = await page.evaluate(() => document.querySelector('.desk-nav [aria-current="true"]')?.dataset.navLink || null);
+    if (seen.top) fail(`nav indicator: hero should mark no section, got ${seen.top}`);
+    sp.navIndicator = seen;
+    for (const id of ['how', 'index', 'promises', 'waitlist']) {
+      await page.goto(BASE + '/#' + id);
+      await page.waitForTimeout(150);
+      const r = await page.evaluate((i) => {
+        const h = document.querySelector(`#${i} h2`);
+        return { h: h.getBoundingClientRect().top, header: document.querySelector('header').getBoundingClientRect().bottom };
+      }, id);
+      if (r.h < r.header) fail(`anchor #${id}: heading is under the sticky header (${r.h} < ${r.header})`);
+    }
+    await ctx.close();
+  }
+
+  // 9. Waitlist outcomes, JS off and on, through the same handler the function uses.
+  const { MESSAGES } = await import('../../src/lib/waitlist.ts');
+  for (const mode of ['offline', 'joined', 'error']) {
+    const want = { offline: 'waitlist-offline', joined: 'joined', error: 'waitlist-error' }[mode];
+    // JS off: a real form POST, a 303, and CSS :target showing the message.
+    {
+      const { ctx, page, thirdParty } = await newPage({ width: 390, js: false, headers: { 'x-gate-waitlist-mode': mode } });
+      await page.goto(BASE + '/');
+      await page.fill('#wl-email', 'person@example.com');
+      await Promise.all([page.waitForURL(`**/#${want}`), page.click('[data-submit]')]);
+      const r = await page.evaluate((id) => ({
+        shown: !!document.getElementById(id).getClientRects().length,
+        others: [...document.querySelectorAll('[data-state]')].filter((e) => e.id !== id && e.getClientRects().length).length,
+        form: !!document.querySelector('[data-waitlist-form]').getClientRects().length,
+      }), want);
+      sp[`waitlist-nojs-${mode}`] = r;
+      if (!r.shown || r.others) fail(`waitlist no-JS ${mode}: #${want} not shown alone (${JSON.stringify(r)})`);
+      if (mode === 'joined' ? r.form : !r.form) fail(`waitlist no-JS ${mode}: form should be ${mode === 'joined' ? 'hidden' : 'visible'}`);
+      for (const u of thirdParty) fail(`waitlist no-JS ${mode}: third-party request ${u}`);
+      await ctx.close();
+    }
+    // JS on: inline validation, then the JSON path.
+    {
+      const { ctx, page, thirdParty } = await newPage({ width: 1440, headers: { 'x-gate-waitlist-mode': mode } });
+      await page.goto(BASE + '/');
+      if (mode === 'offline') {
+        await page.fill('#wl-email', 'nope');
+        await page.fill('#wl-zip', '12');
+        await page.click('[data-submit]');
+        const inline = await page.evaluate(() => ({
+          email: document.getElementById('wl-email-error').textContent,
+          zip: document.getElementById('wl-zip-error').textContent,
+          invalid: document.getElementById('wl-email').getAttribute('aria-invalid'),
+          focus: document.activeElement?.id,
+        }));
+        sp.waitlistInline = inline;
+        if (inline.email !== MESSAGES.email || inline.zip !== MESSAGES.zip || inline.invalid !== 'true' || inline.focus !== 'wl-email') fail(`waitlist JS: inline errors wrong (${JSON.stringify(inline)})`);
+        await page.fill('#wl-zip', '');
+      }
+      await page.fill('#wl-email', 'person@example.com');
+      await page.click('[data-submit]');
+      await page.waitForFunction((s) => document.querySelector(`[data-state="${s}"]`)?.classList.contains('is-shown'), { joined: 'joined', offline: 'offline', error: 'error' }[mode]);
+      const r = await page.evaluate(() => ({
+        focus: document.activeElement?.dataset.state || document.activeElement?.id,
+        form: !!document.querySelector('[data-waitlist-form]').getClientRects().length,
+        busy: document.querySelector('[data-submit]').getAttribute('aria-busy'),
+      }));
+      sp[`waitlist-js-${mode}`] = r;
+      const st = { joined: 'joined', offline: 'offline', error: 'error' }[mode];
+      if (r.focus !== st) fail(`waitlist JS ${mode}: focus not moved to the message (${r.focus})`);
+      if (mode === 'joined' ? r.form : !r.form) fail(`waitlist JS ${mode}: form visibility wrong`);
+      if (r.busy) fail(`waitlist JS ${mode}: button still busy`);
+      for (const u of thirdParty) fail(`waitlist JS ${mode}: third-party request ${u}`);
+      await ctx.close();
+    }
+  }
+  // Raw responses: 303 + fragment for forms, JSON for scripts, 405 for GET.
+  {
+    const post = (mode, body, headers) => fetch(BASE + '/api/waitlist/', { method: 'POST', redirect: 'manual', headers: { 'x-gate-waitlist-mode': mode, ...headers }, body });
+    const form = { 'content-type': 'application/x-www-form-urlencoded' };
+    const json = { 'content-type': 'application/json', accept: 'application/json' };
+    const checks = [
+      ['form offline', await post('offline', 'email=a%40b.co', form), 303, '/#waitlist-offline'],
+      ['form invalid', await post('joined', 'email=nope', form), 303, '/#waitlist-error'],
+      ['form joined', await post('joined', 'email=a%40b.co', form), 303, '/#joined'],
+      ['json joined', await post('joined', '{"email":"a@b.co"}', json), 200, null],
+      ['json invalid', await post('joined', '{"email":"x"}', json), 422, null],
+      ['GET', await fetch(BASE + '/api/waitlist/'), 405, null],
+    ];
+    sp.api = checks.map(([n, r]) => `${n}: ${r.status} ${r.headers.get('location') || ''}`);
+    for (const [n, r, status, loc] of checks) {
+      if (r.status !== status || (loc && r.headers.get('location') !== loc)) fail(`waitlist API ${n}: got ${r.status} ${r.headers.get('location') || ''}, want ${status} ${loc || ''}`);
+    }
+  }
+
+  // 10. axe with reduced motion and every <details> open, both themes, 390 and 1440;
+  //     full-page screenshots for the PR (reduced motion so every section is drawn).
+  for (const width of [390, 1440]) {
+    for (const theme of THEMES) {
+      const { ctx, page } = await newPage({ width, theme, reducedMotion: 'reduce' });
+      await page.goto(BASE + '/');
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `${REPORT_DIR}screens/home-${width}-${theme}.png`, fullPage: true });
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+      sp[`axe-reduced-open-${width}-${theme}`] = axe.violations.map((v) => `${v.impact} ${v.id} (${v.nodes.length})`);
+      for (const v of axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')) {
+        fail(`axe (reduced motion, details open) ${width}-${theme}: ${v.impact} ${v.id}: ${v.help} e.g. ${v.nodes[0]?.target?.join(' ')}`);
+      }
+      await ctx.close();
+    }
+    const { ctx, page } = await newPage({ width, reducedMotion: 'reduce' });
+    await page.goto(BASE + '/404.html');
+    await page.screenshot({ path: `${REPORT_DIR}screens/404-${width}-light.png`, fullPage: true });
+    await ctx.close();
+  }
 }
 
 await browser.close();
@@ -356,4 +635,4 @@ if (problems.length) {
   console.error(`browser: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);
 }
-console.log('browser: axe, overflow, third-party, touch targets, CLS, no-JS, keyboard, theme and redirect checks pass');
+console.log('browser: all checks pass (axe, layout, touch, CLS, no-JS, keyboard, theme, 404, single-page checks)');
