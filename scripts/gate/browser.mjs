@@ -41,6 +41,11 @@ const browser = await chromium.launch();
 const FONT_DELAY_MS = 1500;
 const ORPHAN_CHECK_FROM = 320;
 
+// Each browser context is a separate visitor to the waitlist's per-IP rate limit:
+// serve.mjs reads X-Forwarded-For as Vercel does. 198.51.100.0/24 is a documentation range.
+let visitor = 0;
+const visitorIp = () => `198.51.100.${(++visitor % 250) + 1}`;
+
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({
     viewport: { width: opts.width || 1440, height: opts.height || HEIGHT[opts.width] || 900 },
@@ -50,7 +55,7 @@ async function newPage(opts = {}) {
     colorScheme: opts.theme || 'light',
     reducedMotion: opts.reducedMotion || 'no-preference',
     javaScriptEnabled: opts.js !== false,
-    extraHTTPHeaders: opts.headers || {},
+    extraHTTPHeaders: { 'x-forwarded-for': visitorIp(), ...(opts.headers || {}) },
   });
   const page = await ctx.newPage();
   if (opts.delayFonts) {
@@ -675,7 +680,9 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   }
   // Raw responses: 303 + fragment for forms, JSON for scripts, 405 for GET.
   {
-    const post = (mode, body, headers) => fetch(BASE + '/api/waitlist/', { method: 'POST', redirect: 'manual', headers: { 'x-gate-waitlist-mode': mode, ...headers }, body });
+    // Origin as a browser sends it; the function refuses POSTs from other origins.
+    const post = (mode, body, headers) =>
+      fetch(BASE + '/api/waitlist/', { method: 'POST', redirect: 'manual', headers: { 'x-gate-waitlist-mode': mode, origin: BASE, 'x-forwarded-for': visitorIp(), ...headers }, body });
     const form = { 'content-type': 'application/x-www-form-urlencoded' };
     const json = { 'content-type': 'application/json', accept: 'application/json' };
     const checks = [

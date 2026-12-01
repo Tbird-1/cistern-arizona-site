@@ -5,7 +5,10 @@
 //  2. HTTP: every kind of response (pages, the 404, a redirect, assets, the theme
 //     script, the waitlist function's answers) carries each required header with the
 //     exact value below. The expected values are written here, not read from
-//     vercel.json, so weakening vercel.json fails the gate.
+//     vercel.json, so weakening vercel.json fails the gate. The waitlist's refusals
+//     (403 other origin or no Origin, 415, 413, 400 unknown field, 429 with Retry-After
+//     after RATE_LIMIT.limit POSTs from one visitor) are among them, so the function's
+//     checks are proven through the server too, not only in the unit test.
 //  3. Browser, with the CSP enforced (serve.mjs sends it): on / and /404.html at 390 and
 //     1440 px in both themes, zero CSP violations (console messages and
 //     securitypolicyviolation events) and no console errors, while the theme toggle,
@@ -15,6 +18,10 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { REPORT_DIR } from './pages.mjs';
 import { securityHeaders, ROUTE_SRC } from '../security-headers.mjs';
+import { RATE_LIMIT, MAX_BODY } from '../../src/lib/waitlist.ts';
+
+let visitor = 0;
+const visitorIp = () => `203.0.113.${(++visitor % 250) + 1}`;
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
 const problems = [];
@@ -69,9 +76,20 @@ function checkHeaders(label, res) {
   const themeJs = themeTag.match(/src="([^"]+)"/)?.[1];
   if (!themeJs || /type=|async|defer/.test(themeTag)) fail(`index.html: the first <head> script must be the classic, blocking theme script (got ${themeTag || 'none'})`);
   const get = (p, init) => fetch(BASE + p, { redirect: 'manual', ...init });
-  const waitlist = (mode, body, headers) => get('/api/waitlist/', { method: 'POST', headers: { 'x-gate-waitlist-mode': mode, ...headers }, body });
+  // Each request is its own visitor (X-Forwarded-For, as Vercel sets it) with the
+  // site's own Origin, unless a case overrides them. 203.0.113.0/24 is a documentation range.
+  const waitlist = (mode, body, headers) =>
+    get('/api/waitlist/', { method: 'POST', headers: { 'x-gate-waitlist-mode': mode, origin: BASE, 'x-forwarded-for': visitorIp(), ...headers }, body });
   const form = { 'content-type': 'application/x-www-form-urlencoded' };
   const json = { 'content-type': 'application/json', accept: 'application/json' };
+  // One visitor sends RATE_LIMIT.limit + 1 POSTs; only the last must be refused.
+  const flood = [];
+  const floodIp = visitorIp();
+  for (let i = 0; i <= RATE_LIMIT.limit; i++) flood.push(await waitlist('offline', '{"email":"a@b.co"}', { ...json, 'x-forwarded-for': floodIp }));
+  const limited = flood.pop();
+  for (const [i, r] of flood.entries()) if (r.status !== 503) fail(`rate limit: request ${i + 1} from one visitor got ${r.status}, want 503`);
+  const retryAfter = Number(limited.headers.get('retry-after'));
+  if (!(Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= RATE_LIMIT.windowMs / 1000)) fail(`rate limit: 429 without a valid Retry-After (${limited.headers.get('retry-after')})`);
   const cases = [
     ['GET /', await get('/'), 200],
     ['GET /404.html', await get('/404.html'), 200],
@@ -85,6 +103,13 @@ function checkHeaders(label, res) {
     ['POST /api/waitlist/ JSON joined', await waitlist('joined', '{"email":"a@b.co"}', json), 200],
     ['POST /api/waitlist/ JSON invalid', await waitlist('joined', '{"email":"x"}', json), 422],
     ['GET /api/waitlist/ (405)', await get('/api/waitlist/'), 405],
+    ['POST /api/waitlist/ from another origin (403)', await waitlist('joined', '{"email":"a@b.co"}', { ...json, origin: 'https://evil.example' }), 403],
+    ['POST /api/waitlist/ form from another origin (403)', await waitlist('joined', 'email=a%40b.co', { ...form, origin: 'https://evil.example' }), 403],
+    ['POST /api/waitlist/ with no Origin (403)', await waitlist('joined', '{"email":"a@b.co"}', { ...json, origin: '' }), 403],
+    ['POST /api/waitlist/ text/plain (415)', await waitlist('joined', 'email=a@b.co', { 'content-type': 'text/plain', accept: 'application/json' }), 415],
+    ['POST /api/waitlist/ oversized (413)', await waitlist('joined', JSON.stringify({ email: 'a@b.co', name: 'x'.repeat(MAX_BODY) }), json), 413],
+    ['POST /api/waitlist/ unknown field (400)', await waitlist('joined', '{"email":"a@b.co","admin":"1"}', json), 400],
+    ['POST /api/waitlist/ rate limited (429)', limited, 429],
   ];
   if (!css || !js) fail('could not find a built stylesheet and script in index.html');
   for (const [label, res, status] of cases) {
@@ -103,7 +128,7 @@ for (const path of ['/', '/404.html']) {
     for (const theme of ['light', 'dark']) {
       const key = `${path} ${width}-${theme}`;
       const phone = width < 600;
-      const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: theme, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1 });
+      const ctx = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, colorScheme: theme, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, extraHTTPHeaders: { 'x-forwarded-for': visitorIp() } });
       const page = await ctx.newPage();
       const messages = [];
       page.on('console', (m) => messages.push({ type: m.type(), text: m.text(), url: m.location()?.url || '' }));
