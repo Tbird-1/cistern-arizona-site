@@ -303,7 +303,12 @@ for (const { path } of pages) {
 // Theme: toggle persists across navigation; the saved theme is applied on the very
 // first painted frame (sampled in requestAnimationFrame from an init script) for
 // both mismatches between the OS setting and the saved choice; theme-color follows it.
-const GROUND = { light: 'rgb(247, 244, 239)', dark: 'rgb(12, 26, 28)' };
+// Expected ground colors come from tokens.css (the first --ground is light, the next dark),
+// so this check follows the palette instead of hard-coding it.
+const TOKEN_GROUNDS = [...readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8').matchAll(/--ground:\s*#([0-9a-f]{6})/gi)].map((m) => m[1]);
+const hexToRgb = (h) => `rgb(${[0, 2, 4].map((o) => parseInt(h.slice(o, o + 2), 16)).join(', ')})`;
+const GROUND = { light: hexToRgb(TOKEN_GROUNDS[0]), dark: hexToRgb(TOKEN_GROUNDS[1]) };
+const GROUND_HEX = { light: '#' + TOKEN_GROUNDS[0].toUpperCase(), dark: '#' + TOKEN_GROUNDS[1].toUpperCase() };
 {
   const { ctx, page } = await newPage({ width: 1440, theme: 'light' });
   await page.goto(BASE + '/');
@@ -337,7 +342,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   report.site[`firstPaint_os-${os}_saved-${saved}`] = { frames, themeColor };
   if (!frames?.length) fail(`theme (OS ${os}, saved ${saved}): no painted frame was sampled`);
   else if (frames[0] !== GROUND[saved]) fail(`theme (OS ${os}, saved ${saved}): first painted frame was ${frames[0]}, expected ${GROUND[saved]} (flash of wrong theme)`);
-  const expectColor = saved === 'dark' ? '#0C1A1C' : '#F7F4EF';
+  const expectColor = GROUND_HEX[saved];
   if (themeColor.some((c) => c.toUpperCase() !== expectColor)) fail(`theme (OS ${os}, saved ${saved}): theme-color is ${themeColor.join(', ')}, expected ${expectColor}`);
   await ctx.close();
 }
@@ -357,7 +362,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
 {
   const data = JSON.parse(readFileSync(new URL('../../data/index-v0.1.json', import.meta.url), 'utf8'));
   const counties = [...data.counties].sort((a, b) => b.severity - a.severity);
-  const usd = (n) => `$${n.toLocaleString('en-US')}`;
+  const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
   const visible = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length)`;
   const sp = (report.singlePage = {});
 
@@ -393,16 +398,35 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
         width: r.querySelector('.bar-fill').style.width,
       })),
       rows: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => [...tr.children].map((c) => c.innerText.trim())),
-      eyebrow: document.querySelector('[data-test-label="eyebrow"]')?.innerText || '',
-      note: document.querySelector('[data-test-label="chart-note"]')?.innerText || '',
+      chartLabel: document.querySelector('[data-chart] [data-test-label="chart-label"]')?.innerText || '',
+      note: document.querySelector('[data-chart] [data-test-label="chart-note"]')?.innerText || '',
+      chartDesc: (() => {
+        const fig = document.querySelector('[data-chart]');
+        return (fig?.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.innerText || '').join(' ');
+      })(),
       caption: document.querySelector('[data-test-label="table-caption"]')?.innerText || '',
+      captionIsCaption: document.querySelector('[data-test-label="table-caption"]')?.tagName === 'CAPTION',
+      colHeaders: [...document.querySelectorAll('[data-details="counties"] thead th')].map((th) => ({ scope: th.getAttribute('scope'), align: getComputedStyle(th).textAlign })),
+      rowHeaders: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => tr.children[0].tagName === 'TH' && tr.children[0].getAttribute('scope') === 'row'),
+      numAlign: [...document.querySelectorAll('[data-details="counties"] tbody tr')].flatMap((tr) => [getComputedStyle(tr.children[1]).textAlign, getComputedStyle(tr.children[3]).textAlign]),
+      stepNums: [...document.querySelectorAll('#how .steps .num')].map((n) => n.textContent.trim()),
+      tabular: [...document.querySelectorAll('.bar-value, [data-details="counties"] td.num')].every((el) => getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')),
     }));
     const expBars = counties.slice(0, 5).map((c) => ({ county: c.county, value: String(Math.round(c.severity)), width: `${Math.round(c.severity)}%` }));
     if (JSON.stringify(got.bars) !== JSON.stringify(expBars)) fail(`numbers ${width}: bar chart ${JSON.stringify(got.bars)} != JSON ${JSON.stringify(expBars)}`);
     const expRows = counties.map((c) => [c.county, c.severity.toFixed(1), c.rural ? 'Yes' : 'No', usd(c.grant)]);
     if (JSON.stringify(got.rows) !== JSON.stringify(expRows)) fail(`numbers ${width}: county table does not match the JSON`);
-    if (!/test run/i.test(got.eyebrow)) fail(`labels ${width}: eyebrow lacks "Test run" ("${got.eyebrow}")`);
+    // The chart itself (visible text inside the figure) says it is a test run and not live grants.
+    if (!/test run/i.test(got.chartLabel)) fail(`labels ${width}: chart caption lacks "Test run" ("${got.chartLabel}")`);
     if (!/not live grants/i.test(got.note)) fail(`labels ${width}: chart note lacks "not live grants" ("${got.note}")`);
+    if (!/not live grants/i.test(got.chartDesc) || !/see all 15 counties/i.test(got.chartDesc)) fail(`labels ${width}: chart's accessible description must say "not live grants" and point to the "See all 15 counties" table ("${got.chartDesc}")`);
+    if (!got.captionIsCaption) fail(`table ${width}: the test-run label is not the table's <caption>`);
+    if (got.colHeaders.some((h) => h.scope !== 'col')) fail(`table ${width}: every column header needs scope="col"`);
+    if (!got.rowHeaders.every(Boolean)) fail(`table ${width}: every county cell must be <th scope="row">`);
+    if ([got.colHeaders[1]?.align, got.colHeaders[3]?.align, ...got.numAlign].some((a) => a !== 'right')) fail(`table ${width}: numeric columns and their headers must be right-aligned`);
+    // One number per step in the markup itself (textContent, so CSS can't hide a doubled "011").
+    if (JSON.stringify(got.stepNums) !== JSON.stringify(['1', '2', '3', '4'])) fail(`steps ${width}: step numbers are ${JSON.stringify(got.stepNums)}, want 1-4 once each`);
+    if (!got.tabular) fail(`numbers ${width}: chart values and table figures must use tabular-nums`);
     if (!/test run/i.test(got.caption) || !/not live grants/i.test(got.caption)) fail(`labels ${width}: table caption lacks "test run" + "not live grants"`);
     const dupes = await page.evaluate(() => {
       const seen = new Map();

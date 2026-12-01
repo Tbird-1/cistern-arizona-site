@@ -33,6 +33,7 @@ rmSync(REPORT_DIR, { recursive: true, force: true });
 mkdirSync(REPORT_DIR, { recursive: true });
 run('secret scan', node, ['scripts/gate/secrets.mjs']);
 run('contrast', node, ['scripts/gate/contrast.mjs']);
+run('style rules: token colors, type scale, one radius, no shadows', node, ['scripts/gate/style-rules.mjs']);
 run('waitlist handler unit test', node, ['scripts/gate/waitlist-unit.mjs']);
 if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
