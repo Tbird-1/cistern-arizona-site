@@ -48,7 +48,7 @@ export interface Placeholder {
 
 /** Every missing fact. The gate reads this list (not the page text) for its placeholder inventory. */
 export const PLACEHOLDERS: readonly Placeholder[] = [
-  { name: 'CONTACT_EMAIL', marker: 'contact email', value: CONTACT_EMAIL, usedIn: 'Footer, contact line (every page)' },
+  { name: 'CONTACT_EMAIL', marker: 'contact email', value: CONTACT_EMAIL, usedIn: 'Footer, contact line (every page); /.well-known/security.txt; SECURITY.md' },
   { name: 'EMAIL_PROVIDER', marker: 'email provider', value: EMAIL_PROVIDER, usedIn: 'Footer, Privacy section (every page)' },
   { name: 'RETENTION_PERIOD', marker: 'retention period', value: RETENTION_PERIOD, usedIn: 'Footer, Privacy section (every page)' },
   { name: 'DATA_YEAR', marker: 'data year', value: DATA_YEAR, usedIn: 'The Index, source line under the county table' },
