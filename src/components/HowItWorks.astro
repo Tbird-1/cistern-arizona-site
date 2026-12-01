@@ -1,6 +1,7 @@
 ---
 /**
- * "How it works": four cards on desktop, a numbered vertical timeline on phones.
+ * "How it works": four steps in a plain grid with thin top rules on wider screens,
+ * a numbered vertical timeline on phones. One number per step (no copy pair).
  * Step 4 is worded as a commitment (owner Q3), since grants and the ledger don't exist yet.
  */
 import Copy from './Copy.astro';
@@ -36,10 +37,8 @@ const STEPS = [
     <ol class="steps" role="list">
       {
         STEPS.map((s, i) => (
-          <li class={`step card rv s${i + 1}`}>
-            <span class="num" aria-hidden="true">
-              <Copy wide={`0${i + 1}`} narrow={`${i + 1}`} />
-            </span>
+          <li class={`step rv s${i + 1}`}>
+            <span class="num figure" aria-hidden="true">{i + 1}</span>
             <div class="step-body">
               <h3>
                 <span class="visually-hidden">Step {i + 1}: </span>
@@ -58,37 +57,38 @@ const STEPS = [
 
 <style>
   .intro {
-    max-width: 640px;
-    margin: 12px 0 0;
-    font-size: 1.125rem;
+    max-width: var(--measure);
+    margin: var(--space-1-5) 0 0;
+    font-size: var(--step-1);
     color: var(--muted);
   }
 
   .steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-4) var(--space-3);
     margin: var(--space-5) 0 0;
     padding: 0;
     list-style: none;
   }
 
   .step {
-    flex: 1 1 230px;
-    padding: 28px;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-strong);
   }
 
   .num {
     display: block;
     font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 0.9375rem;
+    font-weight: 700;
+    font-size: var(--step-0);
+    line-height: 1.5;
     color: var(--primary);
   }
 
   h3 {
-    margin: 12px 0 var(--space-1);
-    font-size: 1.3125rem;
+    margin: var(--space-1) 0;
+    font-size: var(--step-2);
     font-weight: 700;
   }
 
@@ -105,27 +105,18 @@ const STEPS = [
     }
 
     .steps {
+      display: flex;
       flex-direction: column;
-      flex-wrap: nowrap;
       gap: 0;
-      margin-top: 28px;
+      margin-top: var(--space-3);
     }
 
     .step {
       position: relative;
       display: flex;
-      flex: none;
       gap: var(--space-2);
       padding: 0;
       border: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-    }
-
-    .step:hover {
-      transform: none;
-      box-shadow: none;
     }
 
     .num {
@@ -135,7 +126,7 @@ const STEPS = [
       justify-content: center;
       width: 36px;
       height: 36px;
-      border-radius: 18px;
+      border-radius: var(--radius);
       background: var(--primary);
       color: var(--on-primary);
     }
@@ -148,11 +139,11 @@ const STEPS = [
       bottom: 0;
       left: 17px;
       width: 2px;
-      background: var(--timeline-rail);
+      background: var(--border-strong);
     }
 
     .step-body {
-      padding: 6px 0 28px;
+      padding: 6px 0 var(--space-3);
     }
 
     .step:last-child .step-body {
@@ -160,8 +151,8 @@ const STEPS = [
     }
 
     h3 {
-      margin: 0 0 6px;
-      font-size: 1.1875rem;
+      margin: 0 0 var(--space-0-5);
+      font-size: var(--step-1);
     }
 
     .step p {
