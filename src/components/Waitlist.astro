@@ -37,8 +37,12 @@ const live = isWaitlistLive(process.env);
         )
       }
       <div id="joined" class="wl-state wl-success" role="status" tabindex="-1" data-state="joined">
-        <h3>You're on the list.</h3>
-        <p>Thank you. We'll email you when Cistern Arizona opens for giving.</p>
+        <!-- Double opt-in: the provider sends a confirmation link, so this doesn't say "you're on the list". -->
+        <h3>Please check your email.</h3>
+        <p>
+          Click the link in the email we just sent to confirm your address, and we'll let you know when Cistern Arizona
+          opens for giving. If you're already on the list, there's nothing more to do.
+        </p>
       </div>
       <div id="waitlist-offline" class="wl-state wl-notice" role="status" tabindex="-1" data-state="offline">
         <p><strong>The waitlist isn't open yet, so nothing was saved.</strong> Please check back soon.</p>

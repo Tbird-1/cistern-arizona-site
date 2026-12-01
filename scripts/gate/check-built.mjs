@@ -103,6 +103,20 @@ for (const { file, path } of pages) {
   }
 }
 
+// 4b. Double opt-in: a signup is only pending until the person clicks the provider's
+//     confirmation link, so the success message must ask them to confirm and must not
+//     say they're already on the list.
+{
+  const home = pages.find((p) => p.path === '/');
+  if (home) {
+    const html = readFileSync(home.file, 'utf8');
+    const joined = html.match(/<div id="joined"[\s\S]*?<\/div>/)?.[0] || '';
+    const text = visibleText(joined);
+    if (!joined) problems.push('/: no #joined success message');
+    else if (!/confirm/i.test(text) || /you(?:'|’)re on the list\./i.test(text)) problems.push(`/: the success message must ask people to confirm by email, not say they're on the list ("${text.trim()}")`);
+  }
+}
+
 // 5. Every unfilled fact in the config shows up on the site (else the sentence that needs it is gone).
 const strict = process.env.PLACEHOLDERS_STRICT === '1';
 const inventory = PLACEHOLDERS.map((p) => ({ name: p.name, marker: `[${p.marker}]`, filled: p.value !== null, usedIn: p.usedIn, pages: [...(markersOnPages.get(p.name) || [])] }));
