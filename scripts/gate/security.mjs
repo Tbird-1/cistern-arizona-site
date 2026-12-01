@@ -40,9 +40,10 @@ const REQUIRED = {
 };
 // Permissions-Policy must deny at least these features (each as "feature=()").
 const DENIED_FEATURES = ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'serial', 'bluetooth', 'hid', 'midi', 'magnetometer', 'gyroscope', 'accelerometer', 'display-capture', 'browsing-topics'];
-// Playwright's Chromium build ships without the Topics API, so it reports this one
-// valid Chrome feature as unrecognized. Any other Permissions-Policy warning fails.
-const CHROMIUM_UNKNOWN_FEATURES = new Set(['browsing-topics']);
+// Playwright's Chromium build ships without the Topics API, and Chromium on Linux (CI)
+// has no Web Bluetooth, so they report these valid Chrome features as unrecognized.
+// Any other Permissions-Policy warning fails.
+const CHROMIUM_UNKNOWN_FEATURES = new Set(['browsing-topics', 'bluetooth']);
 
 // ---- 1. Build output config ----
 {
