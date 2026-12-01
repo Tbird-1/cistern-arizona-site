@@ -17,7 +17,7 @@ A nonprofit **in formation** that pools donations into one fund and grants them 
 - Plain CSS with custom-property design tokens in `src/styles/tokens.css`. No Tailwind unless it clearly helps.
 - Motion: CSS first (transitions, scroll-driven animations). Add a small JS library only if a specific effect needs it.
 - Deploy: GitHub repo → Vercel (free tier), preview deploy on every branch. Vercel Analytics, Speed Insights and the toolbar stay off.
-- Waitlist: the form posts to the site's own server function (`/api/waitlist/`), which forwards to the email service (Buttondown, once the owner sets it up) using a key from an environment variable. Keys live in environment variables, never in the repo, and are never asked for in chat. With no key set, the function stores nothing and the form says so.
+- Waitlist: the form posts to the site's own server function (`/api/waitlist/`), which forwards to the email service (Buttondown or Mailchimp: the owner hasn't chosen yet, so until then the form says signups aren't open) using a key from an environment variable. Keys live in environment variables, never in the repo, and are never asked for in chat. With no key set, the function stores nothing and the form says so.
 - Later: Every.org donate button, behind `DONATIONS_ENABLED`.
 
 ## The site is one page (owner decision, 2026-11-30)
