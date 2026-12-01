@@ -1,0 +1,135 @@
+/*
+ * Design tokens. Light values are from CLAUDE.md and the approved drafts.
+ * Dark values share the same semantic names (CLAUDE.md: "near-black teal ground,
+ * off-white ink, a brighter teal accent that passes WCAG AA").
+ * scripts/gate/contrast.mjs checks every pair listed there, in both themes.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Color: light (CLAUDE.md) */
+  --ground: #f7f4ef;
+  --surface: #ffffff;
+  --ink: #17262b;
+  --muted: #3e4f54;
+  --caption: #4a5a5f;
+  --border: #e4dccf;
+  --border-strong: #cfc4b2; /* card hover border, from the desktop draft */
+  --primary: #0e5a5f;
+  --primary-hover: #0a474b;
+  --on-primary: #ffffff;
+  --on-primary-muted: #e3eeec; /* body text on the teal waitlist band (draft) */
+  --tint: #e3eeec;
+  --on-tint: #22363b; /* "Why Cistern" body text on tint (draft) */
+  --bar-track: #eee8de;
+  --link: #0e5a5f;
+  --link-hover: #093e42; /* draft a:hover */
+  /*
+   * Draft field border #B9C4C2 is 1.79:1 on white, below the 3:1 that WCAG 1.4.11
+   * requires for form-control boundaries. Darkened to the same hue family.
+   */
+  --field-border: #7f8e8c;
+  --focus-ring: #0e5a5f;
+  --timeline-rail: #cfe0de; /* decorative connector on the phone timeline (draft) */
+  --scrim: rgb(23 38 43 / 0.45);
+  --shadow-card: 0 14px 30px rgb(23 38 43 / 0.08);
+  --shadow-primary: 0 8px 20px rgb(14 90 95 / 0.25);
+  --shadow-sheet: 0 20px 48px rgb(23 38 43 / 0.2);
+  --field-glow: rgb(14 90 95 / 0.18);
+
+  /* Type */
+  --font-heading: 'Archivo Variable', 'Archivo Fallback', system-ui, sans-serif;
+  --font-body: 'Public Sans Variable', 'Public Sans Fallback', system-ui, sans-serif;
+  --measure: 66ch; /* lands body copy in the 55–75 character range */
+
+  /* Space: 8 px scale (plus a 4 px half-step for tight inline gaps) */
+  --space-0-5: 4px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-7: 56px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-11: 88px;
+
+  /* Radii (CLAUDE.md: 8 / 14 / 16) */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+
+  /* Layout */
+  --max-width: 1160px;
+  --gutter: 24px;
+  --touch: 44px;
+
+  /* Motion (CLAUDE.md: 150–250 ms small, 300–500 ms large, ease-out) */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 250ms;
+  --dur-large: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Dark: follows the OS unless the visitor picked light with the toggle. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --ground: #0c1a1c;
+    --surface: #12252a;
+    --ink: #eef3f1;
+    --muted: #b9c8c7;
+    --caption: #a7b8b7;
+    --border: #26393d;
+    --border-strong: #3a5156;
+    --primary: #5fc3bd;
+    --primary-hover: #82d3ce;
+    --on-primary: #062a2c;
+    --on-primary-muted: #0d3b3e;
+    --tint: #16353a;
+    --on-tint: #d5e3e1;
+    --bar-track: #23383c;
+    --link: #74cdc7;
+    --link-hover: #9adfda;
+    --field-border: #6d8487;
+    --focus-ring: #74cdc7;
+    --timeline-rail: #2c4a4e;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);
+    --shadow-primary: 0 8px 20px rgb(0 0 0 / 0.4);
+    --shadow-sheet: 0 20px 48px rgb(0 0 0 / 0.5);
+    --field-glow: rgb(95 195 189 / 0.25);
+  }
+}
+
+/* Dark chosen with the toggle (same values as above, kept in sync by the contrast script). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #0c1a1c;
+  --surface: #12252a;
+  --ink: #eef3f1;
+  --muted: #b9c8c7;
+  --caption: #a7b8b7;
+  --border: #26393d;
+  --border-strong: #3a5156;
+  --primary: #5fc3bd;
+  --primary-hover: #82d3ce;
+  --on-primary: #062a2c;
+  --on-primary-muted: #0d3b3e;
+  --tint: #16353a;
+  --on-tint: #d5e3e1;
+  --bar-track: #23383c;
+  --link: #74cdc7;
+  --link-hover: #9adfda;
+  --field-border: #6d8487;
+  --focus-ring: #74cdc7;
+  --timeline-rail: #2c4a4e;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);
+  --shadow-primary: 0 8px 20px rgb(0 0 0 / 0.4);
+  --shadow-sheet: 0 20px 48px rgb(0 0 0 / 0.5);
+  --field-glow: rgb(95 195 189 / 0.25);
+}

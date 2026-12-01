@@ -1,0 +1,34 @@
+---
+/**
+ * The cistern mark from the drafts: a tank, a wave line and an inflow pipe.
+ * The wave sits in its own group (.logo-water) so the motion pass can make it rise.
+ * Decorative: the visible "Cistern Arizona" wordmark next to it is the accessible name.
+ */
+interface Props {
+  size?: number;
+  class?: string;
+}
+const { size = 32, class: className } = Astro.props;
+---
+
+<svg
+  class:list={['logo', className]}
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  aria-hidden="true"
+  focusable="false"
+>
+  <rect x="5" y="6" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"></rect>
+  <g class="logo-water">
+    <path d="M7 19c3-2 6 2 9 0s6-2 9 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+  </g>
+  <path d="M16 2v6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+</svg>
+
+<style>
+  .logo {
+    flex: none;
+    color: var(--primary);
+  }
+</style>

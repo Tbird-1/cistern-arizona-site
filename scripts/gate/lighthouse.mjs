@@ -1,0 +1,60 @@
+// Lighthouse (mobile preset, simulated throttling) on every built page, 3 runs each,
+// reporting the median per category. Pass bar: 95+ in all four categories.
+// Runs against the local production build (scripts/serve.mjs) so host preview
+// toolbars cannot skew the scores; Stage 8 re-measures the production URL.
+// Usage: node scripts/gate/lighthouse.mjs [baseURL] [runs]   (defaults http://127.0.0.1:4321, 3)
+import lighthouse from 'lighthouse';
+import * as chromeLauncher from 'chrome-launcher';
+import { chromium } from 'playwright';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { builtPages, REPORT_DIR } from './pages.mjs';
+
+const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
+const RUNS = Number(process.argv[3] || 3);
+const CATS = ['performance', 'accessibility', 'best-practices', 'seo'];
+const MIN = 95;
+
+const chrome = await chromeLauncher.launch({
+  chromePath: chromium.executablePath(),
+  chromeFlags: ['--headless=new', '--no-sandbox'],
+});
+
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const results = {};
+const problems = [];
+
+for (const { path } of builtPages().filter((p) => !p.path.endsWith('.html'))) {
+  const runs = [];
+  for (let i = 0; i < RUNS; i++) {
+    const { lhr } = await lighthouse(BASE + path, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATS });
+    runs.push({
+      scores: Object.fromEntries(CATS.map((c) => [c, Math.round((lhr.categories[c].score ?? 0) * 100)])),
+      lcp: lhr.audits['largest-contentful-paint'].numericValue,
+      cls: lhr.audits['cumulative-layout-shift'].numericValue,
+      tbt: lhr.audits['total-blocking-time'].numericValue,
+      failing: Object.values(lhr.audits)
+        .filter((a) => a.score !== null && a.score < 0.9 && a.scoreDisplayMode !== 'informative' && a.scoreDisplayMode !== 'notApplicable')
+        .map((a) => a.id),
+    });
+  }
+  const med = Object.fromEntries(CATS.map((c) => [c, median(runs.map((r) => r.scores[c]))]));
+  results[path] = {
+    median: med,
+    lcpMs: Math.round(median(runs.map((r) => r.lcp))),
+    cls: median(runs.map((r) => r.cls)),
+    tbtMs: Math.round(median(runs.map((r) => r.tbt))),
+    runs: runs.map((r) => r.scores),
+    failingAudits: [...new Set(runs.flatMap((r) => r.failing))],
+  };
+  for (const c of CATS) if (med[c] < MIN) problems.push(`${path}: ${c} median ${med[c]} (< ${MIN}); failing audits: ${results[path].failingAudits.join(', ')}`);
+  console.log(`lighthouse ${path}: ${CATS.map((c) => `${c} ${med[c]}`).join(' · ')} · LCP ${results[path].lcpMs} ms · CLS ${results[path].cls} · TBT ${results[path].tbtMs} ms`);
+}
+
+await chrome.kill();
+mkdirSync(REPORT_DIR, { recursive: true });
+writeFileSync(REPORT_DIR + 'lighthouse.json', JSON.stringify({ base: BASE, runs: RUNS, preset: 'mobile (default)', results }, null, 2));
+if (problems.length) {
+  console.error(`lighthouse: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
+  process.exit(1);
+}
+console.log(`lighthouse: all pages ${MIN}+ in all four categories (median of ${RUNS})`);
