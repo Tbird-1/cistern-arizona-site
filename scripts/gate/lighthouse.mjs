@@ -13,7 +13,7 @@ const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
 const RUNS = Number(process.argv[3] || 3);
 const CATS = ['performance', 'accessibility', 'best-practices', 'seo'];
 const MIN = 95;
-// LH_PRESET=desktop uses Lighthouse's desktop preset (CI); the default is mobile.
+// LH_PRESET=desktop uses Lighthouse's desktop preset; the default is mobile. (run.mjs runs both when LH_PRESET=both.)
 const DESKTOP = process.env.LH_PRESET === 'desktop';
 const config = DESKTOP ? (await import('lighthouse/core/config/desktop-config.js')).default : undefined;
 // The 404 page is noindex on purpose (it must never appear in search results), which
@@ -81,7 +81,7 @@ for (const { path } of builtPages()) {
 
 await chrome.kill();
 mkdirSync(REPORT_DIR, { recursive: true });
-writeFileSync(REPORT_DIR + 'lighthouse.json', JSON.stringify({ base: BASE, runs: RUNS, preset: DESKTOP ? 'desktop' : 'mobile (default)', results }, null, 2));
+writeFileSync(REPORT_DIR + `lighthouse-${DESKTOP ? 'desktop' : 'mobile'}.json`, JSON.stringify({ base: BASE, runs: RUNS, preset: DESKTOP ? 'desktop' : 'mobile (default)', results }, null, 2));
 if (problems.length) {
   console.error(`lighthouse: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);

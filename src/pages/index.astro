@@ -9,9 +9,22 @@ import HowItWorks from '../components/HowItWorks.astro';
 import NeedsIndex from '../components/NeedsIndex.astro';
 import Promises from '../components/Promises.astro';
 import Waitlist from '../components/Waitlist.astro';
+import { SITE_NAME, SITE_URL } from '../config/site';
+
+const description =
+  'Cistern Arizona is a nonprofit in formation planning one giving fund for Arizona. Need is scored by county, and a committee will approve every grant.';
+
+// One Organization block: name, URL and description only. No legal-status or tax claims.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  description: 'Cistern Arizona plans one giving fund for the whole state of Arizona, with need scored county by county using a published formula.',
+};
 ---
 
-<Base description="Cistern Arizona is a nonprofit in formation planning one giving fund for the whole state. Need is scored county by county with a published formula, and a grants committee will approve every grant.">
+<Base description={description} jsonLd={jsonLd}>
   <Hero />
   <HowItWorks />
   <NeedsIndex />

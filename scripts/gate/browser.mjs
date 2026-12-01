@@ -475,7 +475,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
         return (fig?.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.innerText || '').join(' ');
       })(),
       caption: document.querySelector('[data-test-label="table-caption"]')?.innerText || '',
-      captionIsCaption: document.querySelector('[data-test-label="table-caption"]')?.tagName === 'CAPTION',
+      captionIsCaption: (() => { const n = document.querySelector('[data-test-label="table-caption"]'); const t = document.querySelector('[data-details="counties"] table'); return !!n && !!n.id && t?.getAttribute('aria-labelledby') === n.id && !n.closest('.table-wrap'); })(),
       colHeaders: [...document.querySelectorAll('[data-details="counties"] thead th')].map((th) => ({ scope: th.getAttribute('scope'), align: getComputedStyle(th).textAlign })),
       rowHeaders: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => tr.children[0].tagName === 'TH' && tr.children[0].getAttribute('scope') === 'row'),
       numAlign: [...document.querySelectorAll('[data-details="counties"] tbody tr')].flatMap((tr) => [getComputedStyle(tr.children[1]).textAlign, getComputedStyle(tr.children[3]).textAlign]),
@@ -490,7 +490,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     if (!/test run/i.test(got.chartLabel)) fail(`labels ${width}: chart caption lacks "Test run" ("${got.chartLabel}")`);
     if (!/not live grants/i.test(got.note)) fail(`labels ${width}: chart note lacks "not live grants" ("${got.note}")`);
     if (!/not live grants/i.test(got.chartDesc) || !/see all 15 counties/i.test(got.chartDesc)) fail(`labels ${width}: chart's accessible description must say "not live grants" and point to the "See all 15 counties" table ("${got.chartDesc}")`);
-    if (!got.captionIsCaption) fail(`table ${width}: the test-run label is not the table's <caption>`);
+    if (!got.captionIsCaption) fail(`table ${width}: the test-run label must sit outside the scrolling box and name the table (aria-labelledby)`);
     if (got.colHeaders.some((h) => h.scope !== 'col')) fail(`table ${width}: every column header needs scope="col"`);
     if (!got.rowHeaders.every(Boolean)) fail(`table ${width}: every county cell must be <th scope="row">`);
     if ([got.colHeaders[1]?.align, got.colHeaders[3]?.align, ...got.numAlign].some((a) => a !== 'right')) fail(`table ${width}: numeric columns and their headers must be right-aligned`);

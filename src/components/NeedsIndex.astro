@@ -54,12 +54,13 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
     <details class="disclosure" data-details="counties">
       <summary>See all 15 counties</summary>
       <div class="disclosure-body">
-        <div class="table-wrap">
-          <table>
-            <caption data-test-label="table-caption">
-              All 15 counties, Index v0.1 test run. Allocations are from a {usd(needsIndex.test_pool_usd)} test pool, not
-              live grants.
-            </caption>
+        <!-- Outside the scroller, so the test-run label is never cut off on a phone. It names the table (aria-labelledby). -->
+        <p class="table-note" id="table-note" data-test-label="table-caption">
+          All 15 counties, Index v0.1 test run. Allocations are from a {usd(needsIndex.test_pool_usd)} test pool, not live
+          grants.
+        </p>
+        <div class="table-wrap" role="region" aria-label="All 15 counties, scrolls sideways on narrow screens" tabindex="0">
+          <table aria-labelledby="table-note">
             <thead>
               <tr>
                 <th scope="col">County</th>
@@ -291,10 +292,11 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
     font-size: var(--step--1);
   }
 
-  caption {
-    padding-bottom: var(--space-1-5);
-    text-align: left;
+  .table-note {
+    max-width: var(--measure);
+    margin: 0 0 var(--space-1-5);
     line-height: 1.5;
+    font-size: var(--step--1);
     color: var(--caption);
   }
 

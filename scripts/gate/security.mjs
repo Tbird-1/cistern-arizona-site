@@ -158,8 +158,10 @@ for (const path of ['/', '/404.html']) {
         r.works.details = await page.evaluate(() => document.querySelector('[data-details="counties"]').open);
         if (!phone) {
           await page.evaluate(() => document.getElementById('promises').scrollIntoView());
-          await page.waitForTimeout(300);
-          r.works.navIndicator = (await page.evaluate(() => document.querySelector('.desk-nav [aria-current="true"]')?.dataset.navLink)) === 'promises';
+          // Smooth scrolling can take most of a second on a long page, so wait for the state, not a fixed delay.
+          r.works.navIndicator = await page
+            .waitForFunction(() => document.querySelector('.desk-nav [aria-current="true"]')?.dataset.navLink === 'promises', null, { timeout: 4000 })
+            .then(() => true, () => false);
         }
         await page.locator('#waitlist').scrollIntoViewIfNeeded();
         await page.fill('#wl-email', 'nope');

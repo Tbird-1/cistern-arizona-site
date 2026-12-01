@@ -16,12 +16,17 @@ interface Props {
   description: string;
   /** Keep this page out of search results and the sitemap (the 404 page). */
   noindex?: boolean;
+  /** Structured data for the page, written out as one JSON-LD data block (not executable, so the CSP is unaffected). */
+  jsonLd?: Record<string, unknown>;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, jsonLd } = Astro.props;
+// `<` is escaped so the data can never close the script element.
+const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
 const ogImage = new URL('/og.png', Astro.site);
 const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImageAlt = 'Cistern Arizona, a nonprofit in formation for all 15 Arizona counties: Every dollar will go where Arizona needs it most.';
 
 // theme-color follows the page ground of each theme; read from tokens.css so the
 // colors live in one place (the first --ground is light, the next is dark).
@@ -55,14 +60,20 @@ if (!themeColor.light || !themeColor.dark) throw new Error('tokens.css: --ground
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Cistern Arizona, a nonprofit in formation for all 15 Arizona counties: Every dollar will go where Arizona needs it most." />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <!--
       Runs before first paint (render-blocking on purpose): applies a saved theme choice,
       updates theme-color and marks JS as available. An external file, not an inline
       script, so the CSP can be script-src 'self'. Source: src/scripts/theme-init.js.
     -->
     <script is:inline src={themeInit}></script>
+    <!-- Structured data (a JSON data block, never executed). After the theme script, which must stay the first script in <head>. -->
+    {jsonLdText && <script is:inline type="application/ld+json" set:html={jsonLdText} />}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
