@@ -6,40 +6,39 @@
 
 **Superseded:** the earlier 8-stage, multi-page plan. Future stages must not bring back routes, sub-pages, a map or page transitions.
 
-## 1. Where things stand (updated 2026-11-30, end of session)
+## 1. Where things stand (updated 2026-12-01, end of session)
 
-**Start here next session:** see the end-of-session notes below, which supersede this list where they differ.
+**Start here next session:** branch `stage/05-launch`, made from `main` (`5b7107c`). Stages 1–4 are merged and live at https://cistern-arizona-site.vercel.app. Stage 5 (launch, §7) waits on the owner's answers below.
 
 **Done:**
-- **Stage 1 (foundation):** merged as PR #1, squashed to `082bfa3`.
-- **Stage 2 (single page + 404):** merged as PR #2, squashed to `a4cca49`. It contains:
-  - every section in §5
-  - the phone menu
-  - motion
-  - the waitlist function, which is not live
-  - the 404
-  - the extended gate
-  - **Gate results:** Lighthouse mobile 100/100/100/100 on `/`, and 0 axe issues.
-  - **Review:** three review lanes plus a verifier found 4 problems, all fixed before merging. The PR lists every new sentence of copy for the owner to read.
-- **Production checked after the merge** (`https://cistern-arizona-site.vercel.app`):
-  - `/` returns 200 with HSTS.
-  - `/index` returns 308 and then a 404 that links home.
-  - `POST /api/waitlist/` returns 303 to `#waitlist-offline` (JSON `offline` when JavaScript is on) and stores nothing.
-  - In a real browser at 390 and 1440 px: no console errors, no third-party requests, "Join" visible on the first screen, and all 15 county rows.
-- **Rule change:** Claude may now merge its own stage PR, squash only, after the build and gate pass and the Vercel preview deployment is Ready. Then it checks production. This is in CLAUDE.md and D7.
+- **Stage 1** (foundation): PR #1.
+- **Stage 2** (the single page and the 404): PR #2.
+- **Stage 3** (design polish): PR #3, squashed to `f68cf4e`.
+  - a soft blue / deep navy palette, every color from tokens
+  - one 6 px radius, no shadows
+  - plainer copy, at one text for every width (D11)
+  - the "011" step numbers fixed (caused by the D5 copy pairs)
+  - placeholders moved to `src/config/site.ts`
+  - new favicon, icons and share image
+- **Stage 4** (security and cleanup): PR #4, squashed to `5b7107c`.
+  - CSP and security headers, served from `vercel.json` and the build output; no inline scripts or styles
+  - the waitlist function checks method, Origin, content type, size, fields, honeypot and a provider timeout, with 96 unit checks
+  - double opt-in wording
+  - `robots.txt`, `security.txt`, `SECURITY.md`, Dependabot, a README
+  - CI on every PR
+- **Checked on production after each merge:** pages, 404 and assets; all 8 security headers on pages, the 404 and the function; the function answers 503 "not open yet" to its own origin, 403 to other origins and 405 to GET; no cookies; no console errors under the CSP; the theme toggle persists.
+- **CI** (`.github/workflows/ci.yml`):
+  - **blocking:** build, typecheck, lint, unit tests, built-HTML legal check
+  - **warnings only:** placeholders, plus the browser gate (links, axe, security headers, Lighthouse desktop)
+  - **last run on PR #4:** everything green; Lighthouse desktop 100/100/100/100 on `/`
+- **Secret scan of the full history** (54 commits, every branch): nothing found. **`npm audit`:** 0 vulnerabilities.
 
-**How previews are checked:**
-- Branch previews sit behind Vercel's login (Deployment Protection), so Claude can't load their content.
-- The merge condition "the preview loads" is therefore checked as follows:
-  - the Vercel check on the PR passes, with the deployment Ready
-  - the preview URL responds, by redirecting to Vercel's login
-  - the gate passes locally on the same build
-  - production is checked in a browser right after the merge
-- An optional "Protection Bypass for Automation" secret would let Claude test previews directly. The owner would set it up; Claude never asks for it in chat.
+**Not done or limited, by decision or tooling:**
+- **No rate limiting in code** (owner decision 2026-12-01). The owner adds a Vercel Firewall rule (§11).
+- **Lint covers JavaScript only, and typecheck covers `.ts` files only.** `typescript-eslint` and `@astrojs/check` don't support TypeScript 7 yet. When they do, add them to `npm run lint` and `npm run typecheck`. Dependabot will offer the updates.
+- **Branch previews can't be tested by Claude** (Vercel login). Merges rely on the Vercel check, CI, the local gate, and a production check right after.
 
-**Next: Stage 3 (design polish), then Stage 4 (security and CI), then launch (§7).**
-
-**Open questions for the owner:**
+**Open questions for the owner** (no values requested in chat; fill them in `src/config/site.ts` or Vercel):
 1. **Email provider:** Buttondown or Mailchimp? It's undecided as of 2026-11-30.
    - Only Buttondown is wired in `src/lib/waitlist.ts`. Mailchimp would need a small change: a new provider branch, plus the audience ID as an environment variable.
    - Until a provider and its key are set in Vercel and the site is **redeployed**, the form shows "Signups aren't open yet".
@@ -49,11 +48,12 @@
      - The success message now asks people to confirm by email instead of saying they're on the list, and the gate checks that.
    - **Rate limiting:** by owner decision (2026-12-01), the site doesn't rate-limit in code; it adds no store or backend service. **The owner will set up a Vercel Firewall rule** instead: Project → Firewall → Configure → New rule. If Request Path equals `/api/waitlist/` and the method is POST, then Rate Limit (fixed window, 60 s, 5 requests, keyed by IP), action Deny or Challenge. Check in the dashboard that the plan in use includes rate-limit rules; Claude can't see the Vercel dashboard.
    - **Allowed origins:** the function accepts POSTs only from `SITE_URL`'s origin and the Vercel deployment URLs (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`). Those come from Vercel's "Automatically expose System Environment Variables" setting, which is on by default and must stay on. Once a custom domain exists, set `SITE_URL` to it in Vercel (runtime as well as build). If both `www` and the bare domain serve the site, redirect one to the other so the form always posts from `SITE_URL`.
-2. **Contact email** for the footer.
+2. **Contact email** for the footer, `security.txt` and `SECURITY.md`.
 3. **Retention period** for waitlist data, for the Privacy text.
 4. **Data year** for the Index source note.
 5. **Domain**, which sets `SITE_URL`.
-6. **New copy from PR #2:** the owner reviews it after the merge. Any wording changes go into Stage 3.
+6. **Copy review:** Stage 3 changed some wording. The full old → new list is in PR #3. Two titles to confirm or revert: "Open records" (was "Every dollar shown") and "Be among the first to give" (was "Be first to give.").
+7. **Lint coverage:** keep TypeScript 7, accepting lint on JavaScript only for now, or approve `typescript@6` for the lint tools only? The recommendation is to wait for typescript-eslint's TypeScript 7 support.
 
 ## 2. Owner decisions in force
 
@@ -251,7 +251,7 @@ Every new sentence is listed word for word in the PR.
 
 ## 7. Stage 5: launch (after Stages 3 and 4)
 
-_Renumbered 2026-12-01: Stage 3 is now design polish (`stage/03-design-polish`) and Stage 4 is security and backend cleanup with CI (`stage/04-security-cleanup`), one PR each, in that order. The owner's full brief for both is the session prompt of 2026-12-01; the outcomes are recorded in §1 at the end of that session._
+_Stages 3 (design polish, PR #3) and 4 (security and CI, PR #4) are done; see §1._
 
 Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
@@ -262,7 +262,9 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 - **Claude:**
   - adds Mailchimp support, if Mailchimp is chosen
   - fills in the placeholders the owner answers
-  - applies any copy changes from the PR #2 review
+  - applies any copy changes from the PR #3 review
+  - runs CI with `PLACEHOLDERS_STRICT=1`, so any unfilled fact fails
+  - makes the browser checks in CI blocking again, if the owner agrees
   - redeploys, so the "not open yet" notice clears once a key exists
   - re-runs Lighthouse and the browser checks against production
 - **Gate addition:** when a provider is configured, check that the notice is gone and that a test signup reaches the provider. The owner approves a test address first.
@@ -274,9 +276,9 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
 ## 8. Dependencies
 
-Nothing new. `mapshaper` is removed. What remains:
-- **For the site:** Astro, the Vercel adapter, the sitemap integration, Fontsource and TypeScript.
-- **For the gate:** Playwright, axe-core and Lighthouse.
+- **For the site:** Astro, the Vercel adapter, the sitemap integration, Fontsource and TypeScript 7.
+- **For the gate and CI:** Playwright, axe-core, Lighthouse, ESLint and `@eslint/js`.
+- **Approved but not installed** (D13): typescript-eslint, eslint-plugin-astro and @astrojs/check (they don't support TypeScript 7 yet); prettier and prettier-plugin-astro (dropped from CI by the owner's narrowed scope); html-validate. linkinator was tried and removed because of audit advisories; `scripts/gate/links.mjs` replaces it.
 
 ## 9. Risks
 
@@ -287,10 +289,39 @@ Nothing new. `mapshaper` is removed. What remains:
 | Branch previews are behind a login, so I can't test them. | The gate runs locally on the same handler code, and production is re-checked after each merge. A bypass secret is available if you want it. |
 | An old `/index` link survives from the brief Stage 1 deploy. | It 404s with a link home. It was never shared. |
 
-## 10. Placeholders on the site (from the gate's inventory)
+## 10. To fill in before launch
 
-- contact email
-- email provider (Buttondown or Mailchimp, undecided)
-- how long waitlist data is kept
-- the data year in the Index source note
-- the site's domain (`SITE_URL`, not shown on the page)
+Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them now, and fails on them with `PLACEHOLDERS_STRICT=1`.
+
+| Fact | Where it shows | Where to set it |
+|---|---|---|
+| `CONTACT_EMAIL` | footer (every page), `/.well-known/security.txt`, `SECURITY.md` | `src/config/site.ts` |
+| `EMAIL_PROVIDER` | Privacy section | `src/config/site.ts` |
+| `RETENTION_PERIOD` | Privacy section | `src/config/site.ts` |
+| `DATA_YEAR` | Index source line | `src/config/site.ts` |
+| `SITE_URL` | canonical links, sitemap, robots.txt, security.txt, the waitlist's origin check | Vercel → Settings → Environment Variables (build and runtime) |
+| `WAITLIST_PROVIDER`, `WAITLIST_API_KEY` | turns signups on (then redeploy) | Vercel → Settings → Environment Variables |
+
+## 11. Settings only the owner can change
+
+1. **Branch protection on `main`:** GitHub → repo → Settings → Rules → Rulesets → New ruleset → New branch ruleset.
+   - Target: the default branch.
+   - Turn on: "Require a pull request before merging", "Require status checks to pass" (add **`checks`**, the CI job, and **Vercel**), and "Block force pushes".
+   - Claude merges only after checks pass, so a required review would block Claude's merges unless you add yourself as a bypass actor.
+2. **Secret scanning and push protection:** GitHub → repo → Settings → Advanced Security → Secret Protection → Enable, then Push protection → Enable.
+3. **Dependabot alerts and security updates:** GitHub → repo → Settings → Advanced Security → Dependabot alerts → Enable, and Dependabot security updates → Enable. Version updates are already configured in `.github/dependabot.yml`.
+4. **Private vulnerability reporting** (`SECURITY.md` points to it): GitHub → repo → Settings → Advanced Security → Private vulnerability reporting → Enable.
+5. **Actions settings:** GitHub → repo → Settings → Actions → General.
+   - "Workflow permissions": **Read repository contents**.
+   - Optional: "Require actions to be pinned to a full-length commit SHA"; CI already complies.
+6. **Vercel Firewall rate limit:** Vercel → project → Firewall → Configure → New rule.
+   - If Request Path equals `/api/waitlist/` and Method equals POST, then Rate Limit: fixed window, 60 s, 5 requests, key IP, action Deny.
+   - Save, then Publish.
+7. **Vercel environment variables:** Vercel → project → Settings → Environment Variables.
+   - Add `SITE_URL` once the domain exists.
+   - Add `WAITLIST_PROVIDER` and `WAITLIST_API_KEY` once the provider is chosen, for Production (and Preview if wanted).
+   - Then redeploy: Deployments → latest → ⋯ → Redeploy.
+   - Keep Settings → Environment Variables → "Automatically expose System Environment Variables" **on**; the origin check needs it.
+8. **Vercel extras stay off:** Analytics, Speed Insights, and Settings → General → Vercel Toolbar, for preview and production.
+9. **Optional:** Vercel → Settings → Deployment Protection → "Protection Bypass for Automation". That would let Claude test previews directly; you would set it up, and never paste the secret into chat.
+10. **Domain** (when ready): Vercel → Settings → Domains → Add. Then set `SITE_URL` and redeploy.
