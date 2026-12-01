@@ -41,8 +41,7 @@ const browser = await chromium.launch();
 const FONT_DELAY_MS = 1500;
 const ORPHAN_CHECK_FROM = 320;
 
-// Each browser context is a separate visitor to the waitlist's per-IP rate limit:
-// serve.mjs reads X-Forwarded-For as Vercel does. 198.51.100.0/24 is a documentation range.
+// Each browser context looks like a separate visitor (198.51.100.0/24 is a documentation range).
 let visitor = 0;
 const visitorIp = () => `198.51.100.${(++visitor % 250) + 1}`;
 

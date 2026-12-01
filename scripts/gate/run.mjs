@@ -34,7 +34,7 @@ mkdirSync(REPORT_DIR, { recursive: true });
 run('secret scan', node, ['scripts/gate/secrets.mjs']);
 run('contrast', node, ['scripts/gate/contrast.mjs']);
 run('style rules: token colors, type scale, one radius, no shadows', node, ['scripts/gate/style-rules.mjs']);
-run('waitlist handler unit test: method, origin, content type, size, fields, honeypot, rate limit, timeout, no key or PII leaked', node, ['scripts/gate/waitlist-unit.mjs']);
+run('waitlist handler unit test: method, origin, content type, size, fields, honeypot, timeout, no key or PII leaked', node, ['scripts/gate/waitlist-unit.mjs']);
 if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
   process.exit(1);

@@ -12,12 +12,11 @@
  *
  * Checks, in order (each answers with a generic message, never with request details):
  *  1. POST only: anything else is 405 with Allow: POST.
- *  2. Rate limit per client IP: 429 with Retry-After (see createRateLimiter).
- *  3. Origin: only the site's own origins (see allowedOrigins): otherwise 403.
- *  4. Content type: JSON or urlencoded form only: otherwise 415.
- *  5. Body size: over MAX_BODY bytes is 413.
- *  6. Shape: unparseable bodies, unknown or repeated fields and non-text values are 400.
- *  7. Honeypot: a filled "website" field gets a fake success and nothing is sent.
+ *  2. Origin: only the site's own origins (see allowedOrigins): otherwise 403.
+ *  3. Content type: JSON or urlencoded form only: otherwise 415.
+ *  4. Body size: over MAX_BODY bytes is 413.
+ *  5. Shape: unparseable bodies, unknown or repeated fields and non-text values are 400.
+ *  6. Honeypot: a filled "website" field gets a fake success and nothing is sent.
  *  8. Field rules (validate): 422 with a message per field.
  *  9. No provider key: 503 "not open yet". Otherwise the provider call, with a timeout.
  *
@@ -39,9 +38,6 @@ export const ALLOWED_FIELDS = ['name', 'email', 'zip', 'role', 'website'] as con
 
 /** Largest accepted request body, in bytes. The real form sends well under 1 KB. */
 export const MAX_BODY = 10_000;
-
-/** Rate limit: at most this many POSTs per client IP per window. */
-export const RATE_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 } as const;
 
 /** How long the provider call may take before the visitor gets the generic error. */
 export const PROVIDER_TIMEOUT_MS = 8000;
@@ -80,8 +76,6 @@ export interface WaitlistRequest {
   origin?: string;
   /** The Sec-Fetch-Site header, or '' when absent. */
   secFetchSite?: string;
-  /** The client's IP address (see clientIp), used only as the rate-limit key. */
-  clientIp?: string;
 }
 
 export interface WaitlistResponse {
@@ -98,8 +92,6 @@ type FetchLike = (
 export interface HandlerOptions {
   /** The provider call. Defaults to the global fetch; tests pass a fake. */
   fetch?: FetchLike;
-  /** Defaults to one limiter shared by every request this instance handles. */
-  limiter?: RateLimiter;
   timeoutMs?: number;
   /** Receives one line per request: outcome and status code only. */
   log?: (line: string) => void;
@@ -130,7 +122,6 @@ const REFUSED_TEXT: Record<number, string> = {
   405: 'Method not allowed',
   413: 'This request is too large. Please go back and try again.',
   415: 'This request could not be read. Please go back and try again.',
-  429: 'Too many signup attempts. Please wait a few minutes, then try again.',
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -195,59 +186,6 @@ export function isAllowedOrigin(origin: string | undefined, secFetchSite: string
   } catch {
     return false;
   }
-}
-
-// ---- Rate limit ----
-
-export interface RateLimiter {
-  /** Records one request for `key`. Returns 0 if allowed, or the seconds to wait. */
-  hit(key: string): number;
-}
-
-/**
- * Sliding-window limit kept in this process's memory. On Vercel each function
- * instance has its own memory, and instances start and stop freely, so this only slows
- * down one client hammering one warm instance. The real protection is a Vercel Firewall
- * rate-limit rule on /api/waitlist/, which the owner sets up (PLAN.md).
- */
-export function createRateLimiter(
-  { limit = RATE_LIMIT.limit, windowMs = RATE_LIMIT.windowMs, maxKeys = 10_000, now = () => Date.now() } = {},
-): RateLimiter {
-  const hits = new Map<string, number[]>();
-  return {
-    hit(key) {
-      const t = now();
-      const recent = (hits.get(key) || []).filter((h) => h > t - windowMs);
-      if (recent.length >= limit) {
-        hits.set(key, recent);
-        return Math.max(1, Math.ceil((recent[0] + windowMs - t) / 1000));
-      }
-      recent.push(t);
-      hits.delete(key); // re-insert so the Map's order stays oldest-first
-      hits.set(key, recent);
-      // Bound memory: drop expired keys, then the least recently seen ones.
-      if (hits.size > maxKeys) {
-        for (const [k, v] of hits) if (v[v.length - 1] <= t - windowMs) hits.delete(k);
-        for (const k of hits.keys()) {
-          if (hits.size <= maxKeys) break;
-          hits.delete(k);
-        }
-      }
-      return 0;
-    },
-  };
-}
-
-const sharedLimiter = /* @__PURE__ */ createRateLimiter();
-
-/**
- * The client IP as Vercel reports it: the first address in X-Forwarded-For, else
- * X-Real-IP. Vercel overwrites both with the real client address, so visitors can't
- * spoof them there. Used only as the rate-limit key; never stored, logged or sent on.
- */
-export function clientIp(get: (name: string) => string | null | undefined): string {
-  const fwd = (get('x-forwarded-for') || '').split(',')[0].trim();
-  return fwd || (get('x-real-ip') || '').trim();
 }
 
 // ---- Body ----
@@ -372,9 +310,6 @@ export async function handleWaitlist(req: WaitlistRequest, env: WaitlistEnv, opt
 async function decide(req: WaitlistRequest, env: WaitlistEnv, opts: HandlerOptions): Promise<WaitlistResponse> {
   const wantsJson = req.accept.includes('application/json');
   if (req.method !== 'POST') return refuse(405, false, { allow: 'POST' });
-
-  const wait = (opts.limiter || sharedLimiter).hit(req.clientIp || 'unknown');
-  if (wait) return refuse(429, wantsJson, { 'retry-after': String(wait) });
 
   if (!isAllowedOrigin(req.origin, req.secFetchSite, env)) return refuse(403, wantsJson);
 

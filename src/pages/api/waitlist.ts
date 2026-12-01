@@ -6,7 +6,7 @@
  * passes the headers the checks need.
  */
 import type { APIRoute } from 'astro';
-import { handleWaitlist, readLimited, clientIp, MAX_BODY } from '../../lib/waitlist';
+import { handleWaitlist, readLimited, MAX_BODY } from '../../lib/waitlist';
 
 export const prerender = false;
 
@@ -32,7 +32,6 @@ export const ALL: APIRoute = async ({ request }) => {
       bodyTooLarge,
       origin: h.get('origin') || '',
       secFetchSite: h.get('sec-fetch-site') || '',
-      clientIp: clientIp((n) => h.get(n)),
     },
     {
       WAITLIST_PROVIDER: process.env.WAITLIST_PROVIDER,

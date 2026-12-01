@@ -6,8 +6,8 @@
 //     script, the waitlist function's answers) carries each required header with the
 //     exact value below. The expected values are written here, not read from
 //     vercel.json, so weakening vercel.json fails the gate. The waitlist's refusals
-//     (403 other origin or no Origin, 415, 413, 400 unknown field, 429 with Retry-After
-//     after RATE_LIMIT.limit POSTs from one visitor) are among them, so the function's
+//     (403 other origin or no Origin, 415, 413, 400 unknown field)
+//     are among them, so the function's
 //     checks are proven through the server too, not only in the unit test.
 //  3. Browser, with the CSP enforced (serve.mjs sends it): on / and /404.html at 390 and
 //     1440 px in both themes, zero CSP violations (console messages and
@@ -18,7 +18,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { REPORT_DIR } from './pages.mjs';
 import { securityHeaders, ROUTE_SRC } from '../security-headers.mjs';
-import { RATE_LIMIT, MAX_BODY } from '../../src/lib/waitlist.ts';
+import { MAX_BODY } from '../../src/lib/waitlist.ts';
 
 let visitor = 0;
 const visitorIp = () => `203.0.113.${(++visitor % 250) + 1}`;
@@ -82,14 +82,6 @@ function checkHeaders(label, res) {
     get('/api/waitlist/', { method: 'POST', headers: { 'x-gate-waitlist-mode': mode, origin: BASE, 'x-forwarded-for': visitorIp(), ...headers }, body });
   const form = { 'content-type': 'application/x-www-form-urlencoded' };
   const json = { 'content-type': 'application/json', accept: 'application/json' };
-  // One visitor sends RATE_LIMIT.limit + 1 POSTs; only the last must be refused.
-  const flood = [];
-  const floodIp = visitorIp();
-  for (let i = 0; i <= RATE_LIMIT.limit; i++) flood.push(await waitlist('offline', '{"email":"a@b.co"}', { ...json, 'x-forwarded-for': floodIp }));
-  const limited = flood.pop();
-  for (const [i, r] of flood.entries()) if (r.status !== 503) fail(`rate limit: request ${i + 1} from one visitor got ${r.status}, want 503`);
-  const retryAfter = Number(limited.headers.get('retry-after'));
-  if (!(Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= RATE_LIMIT.windowMs / 1000)) fail(`rate limit: 429 without a valid Retry-After (${limited.headers.get('retry-after')})`);
   const cases = [
     ['GET /', await get('/'), 200],
     ['GET /404.html', await get('/404.html'), 200],
@@ -109,7 +101,6 @@ function checkHeaders(label, res) {
     ['POST /api/waitlist/ text/plain (415)', await waitlist('joined', 'email=a@b.co', { 'content-type': 'text/plain', accept: 'application/json' }), 415],
     ['POST /api/waitlist/ oversized (413)', await waitlist('joined', JSON.stringify({ email: 'a@b.co', name: 'x'.repeat(MAX_BODY) }), json), 413],
     ['POST /api/waitlist/ unknown field (400)', await waitlist('joined', '{"email":"a@b.co","admin":"1"}', json), 400],
-    ['POST /api/waitlist/ rate limited (429)', limited, 429],
   ];
   if (!css || !js) fail('could not find a built stylesheet and script in index.html');
   for (const [label, res, status] of cases) {

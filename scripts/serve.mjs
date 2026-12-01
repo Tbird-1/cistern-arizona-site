@@ -6,9 +6,7 @@
 // provider's answer without any network call: "offline" (default, no key set),
 // "joined" (provider accepts) or "error" (provider fails). The deployed
 // function has no such switch.
-// Like Vercel, the client IP comes from X-Forwarded-For (else X-Real-IP, else the
-// socket), and one in-memory rate limiter serves every request, so the gate gives each
-// simulated visitor its own documentation-range address. VERCEL is never set here, so
+// VERCEL is never set here, so
 // http://127.0.0.1:<port> and http://localhost:<port> count as the site's own origin.
 // The gate scripts test against this so redirects (e.g. /index -> /index/)
 // behave as they will on the preview deploy.
@@ -20,7 +18,7 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { handleWaitlist, clientIp, createRateLimiter, MAX_BODY } from '../src/lib/waitlist.ts';
+import { handleWaitlist, MAX_BODY } from '../src/lib/waitlist.ts';
 import { securityHeaders } from './security-headers.mjs';
 
 const ROOT = new URL('../.vercel/output/', import.meta.url).pathname;
@@ -96,7 +94,6 @@ function readBody(req) {
   });
 }
 
-const limiter = createRateLimiter();
 
 async function runFunction(req, res, pathname) {
   if (pathname !== '/api/waitlist/') {
@@ -117,10 +114,9 @@ async function runFunction(req, res, pathname) {
       bodyTooLarge: body === null,
       origin: h('origin') || '',
       secFetchSite: h('sec-fetch-site') || '',
-      clientIp: clientIp(h) || req.socket.remoteAddress || '',
     },
     env,
-    { fetch: fakeProvider, limiter },
+    { fetch: fakeProvider },
   );
   if (body === null) out.headers.connection = 'close'; // the rest of the body is never read
   res.writeHead(out.status, { ...out.headers, 'x-gate-serve': SERVE_ID });

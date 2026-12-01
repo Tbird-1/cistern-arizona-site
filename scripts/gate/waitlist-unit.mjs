@@ -5,13 +5,10 @@
 // Usage: node scripts/gate/waitlist-unit.mjs   (exit 1 on any failure)
 import {
   handleWaitlist,
-  createRateLimiter,
-  clientIp,
   readLimited,
   MESSAGES,
   ROLES,
   MAX_BODY,
-  RATE_LIMIT,
   PROVIDER_TIMEOUT_MS,
 } from '../../src/lib/waitlist.ts';
 
@@ -35,7 +32,6 @@ for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace']) {
 }
 
 // ---- helpers ----
-let ipN = 0;
 const calls = [];
 const provider = (status, text = '') => async (url, init) => {
   calls.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body), signal: init.signal });
@@ -48,12 +44,12 @@ const mustNotCall = async () => {
 const responses = [];
 
 /** One request. `body` is an object (encoded per type) or a raw string. */
-async function send({ method = 'POST', type = J, accept = J, body = {}, origin = LOCAL, secFetchSite = '', ip, env = {}, fetch = mustNotCall, limiter, timeoutMs, bodyTooLarge, contentType } = {}) {
+async function send({ method = 'POST', type = J, accept = J, body = {}, origin = LOCAL, secFetchSite = '', env = {}, fetch = mustNotCall, timeoutMs, bodyTooLarge, contentType } = {}) {
   const raw = typeof body === 'string' ? body : type === F ? new URLSearchParams(body).toString() : JSON.stringify(body);
   const res = await handleWaitlist(
-    { method, contentType: contentType ?? type, accept, body: raw, bodyTooLarge, origin, secFetchSite, clientIp: ip ?? `192.0.2.${++ipN % 250}` },
+    { method, contentType: contentType ?? type, accept, body: raw, bodyTooLarge, origin, secFetchSite },
     env,
-    { fetch, limiter: limiter || createRateLimiter(), timeoutMs },
+    { fetch, timeoutMs },
   );
   responses.push(res);
   return res;
@@ -249,43 +245,7 @@ if (PROVIDER_TIMEOUT_MS < 5000 || PROVIDER_TIMEOUT_MS > 10000) fail(`PROVIDER_TI
   if (Date.now() - t0 > 2000) fail('provider timeout: the request was not cut off');
 }
 
-// ---- 11. Rate limit ----
-{
-  let now = 1_000_000;
-  const limiter = createRateLimiter({ now: () => now });
-  const ip = '203.0.113.9';
-  for (let i = 1; i <= RATE_LIMIT.limit; i++) expect(`rate limit: request ${i} allowed`, await send({ body: ok, ip, limiter }), 503, OFFLINE);
-  const limited = await send({ body: ok, ip, limiter });
-  expect(`rate limit: request ${RATE_LIMIT.limit + 1} is 429`, limited, 429, (r) => {
-    const s = Number(r.headers['retry-after']);
-    return Number.isInteger(s) && s > 0 && s <= RATE_LIMIT.windowMs / 1000 ? (r.body === JSON.stringify(ERR) ? null : `body ${r.body}`) : `Retry-After ${r.headers['retry-after']}`;
-  });
-  expect('rate limit, no JS: plain 429', await send({ type: F, accept: '', body: ok, ip, limiter }), 429, (r) => (r.headers['retry-after'] && !r.headers.location ? null : 'no Retry-After, or redirected'));
-  expect('rate limit counts refused requests too', await send({ body: ok, ip, limiter, origin: 'https://evil.example' }), 429, ERR);
-  expect('rate limit: another IP is not limited', await send({ body: ok, ip: '203.0.113.10', limiter }), 503, OFFLINE);
-  expect('rate limit: GET is not counted (still 405)', await send({ method: 'GET', body: '', ip, limiter }), 405);
-  now += RATE_LIMIT.windowMs + 1;
-  expect('rate limit: allowed again after the window', await send({ body: ok, ip, limiter }), 503, OFFLINE);
-  if (RATE_LIMIT.limit > 10 || RATE_LIMIT.windowMs < 60_000) fail(`RATE_LIMIT ${JSON.stringify(RATE_LIMIT)} is looser than intended`);
-  // Memory stays bounded however many addresses appear.
-  const small = createRateLimiter({ maxKeys: 3, now: () => now });
-  for (let i = 0; i < 50; i++) small.hit(`198.51.100.${i}`);
-  if (small.hit('198.51.100.49') !== 0) fail('rate limiter: maxKeys eviction dropped the newest key');
-  count += 2;
-}
-{
-  const h = (o) => (n) => o[n];
-  const cases = [
-    [{ 'x-forwarded-for': '203.0.113.5, 10.0.0.1' }, '203.0.113.5'],
-    [{ 'x-real-ip': '203.0.113.6' }, '203.0.113.6'],
-    [{ 'x-forwarded-for': ' 203.0.113.7 ', 'x-real-ip': '203.0.113.8' }, '203.0.113.7'],
-    [{}, ''],
-  ];
-  for (const [headers, want] of cases) if (clientIp(h(headers)) !== want) fail(`clientIp(${JSON.stringify(headers)}) is ${clientIp(h(headers))}, want ${want}`);
-  count += cases.length;
-}
-
-// ---- 12. PII in logs: a full signup with personal data, every outcome ----
+// ---- 11. PII in logs: a full signup with personal data, every outcome ----
 for (const [env, fetch] of [[{}, mustNotCall], [KEY, provider(201)], [KEY, provider(500)], [KEY, async () => { throw new Error(PII.email); }]]) {
   await send({ body: { ...PII, role: 'Donor' }, env, fetch });
   await send({ type: F, accept: '', body: { ...PII, role: 'Donor' }, env, fetch });
@@ -311,4 +271,4 @@ if (problems.length) {
   console.error(`waitlist-unit: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);
 }
-console.log(`waitlist-unit: ${count} checks over ${responses.length} requests pass (method, content type, size, fields, origin, honeypot, provider, timeout, rate limit; no key = nothing sent; key and personal data never echoed or logged)`);
+console.log(`waitlist-unit: ${count} checks over ${responses.length} requests pass (method, content type, size, fields, origin, honeypot, provider, timeout; no key = nothing sent; key and personal data never echoed or logged)`);
