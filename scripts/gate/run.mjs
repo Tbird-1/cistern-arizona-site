@@ -33,6 +33,7 @@ rmSync(REPORT_DIR, { recursive: true, force: true });
 mkdirSync(REPORT_DIR, { recursive: true });
 run('secret scan', node, ['scripts/gate/secrets.mjs']);
 run('contrast', node, ['scripts/gate/contrast.mjs']);
+run('waitlist handler unit test', node, ['scripts/gate/waitlist-unit.mjs']);
 if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
   process.exit(1);
@@ -65,7 +66,7 @@ if (!ready) {
 }
 const browserEnv = { ...process.env, GATE_SERVE_ID: SERVE_ID };
 try {
-  run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, redirect', node, ['scripts/gate/browser.mjs', BASE], browserEnv);
+  run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, 404, single-page checks', node, ['scripts/gate/browser.mjs', BASE], browserEnv);
   if (serverExit !== null) {
     steps.push({ name: 'gate server stayed up', ok: false });
     console.error(`gate server exited early (code ${serverExit})`);
@@ -84,8 +85,9 @@ if (lh) {
   lines.push('### Lighthouse (mobile, median of 3, local production build)', '', '| Page | Perf | A11y | Best pr. | SEO | LCP | CLS | TBT |', '|---|---|---|---|---|---|---|---|');
   for (const [p, r] of Object.entries(lh.results)) {
     const m = r.median;
-    lines.push(`| \`${p}\` | ${m.performance} | ${m.accessibility} | ${m['best-practices']} | ${m.seo} | ${r.lcpMs} ms | ${r.cls} | ${r.tbtMs} ms |`);
+    lines.push(`| \`${p}\` | ${m.performance} | ${m.accessibility} | ${m['best-practices']} | ${m.seo}${r.expected ? '*' : ''} | ${r.lcpMs} ms | ${r.cls} | ${r.tbtMs} ms |`);
   }
+  for (const [p, r] of Object.entries(lh.results)) if (r.expected) lines.push('', `\* \`${p}\`: ${r.expected}.`);
   lines.push('');
 }
 if (br) {

@@ -13,6 +13,10 @@ const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
 const RUNS = Number(process.argv[3] || 3);
 const CATS = ['performance', 'accessibility', 'best-practices', 'seo'];
 const MIN = 95;
+// The 404 page is noindex on purpose (it must never appear in search results), which
+// Lighthouse scores as an SEO failure ("is-crawlable"). That one audit, on that one
+// page, is the only exception: any other failing audit there still fails the gate.
+const EXPECTED_FAILURES = { '/404.html': { seo: ['is-crawlable'] } };
 
 const chrome = await chromeLauncher.launch({
   chromePath: chromium.executablePath(),
@@ -23,7 +27,7 @@ const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const results = {};
 const problems = [];
 
-for (const { path } of builtPages().filter((p) => !p.path.endsWith('.html'))) {
+for (const { path } of builtPages()) {
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
     const { lhr } = await lighthouse(BASE + path, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATS });
@@ -46,7 +50,16 @@ for (const { path } of builtPages().filter((p) => !p.path.endsWith('.html'))) {
     runs: runs.map((r) => r.scores),
     failingAudits: [...new Set(runs.flatMap((r) => r.failing))],
   };
-  for (const c of CATS) if (med[c] < MIN) problems.push(`${path}: ${c} median ${med[c]} (< ${MIN}); failing audits: ${results[path].failingAudits.join(', ')}`);
+  for (const c of CATS) {
+    if (med[c] >= MIN) continue;
+    const allowed = EXPECTED_FAILURES[path]?.[c];
+    const failing = results[path].failingAudits;
+    if (allowed && failing.length && failing.every((id) => allowed.includes(id))) {
+      results[path].expected = `${c} ${med[c]}: only ${failing.join(', ')} fails (noindex by design)`;
+      continue;
+    }
+    problems.push(`${path}: ${c} median ${med[c]} (< ${MIN}); failing audits: ${failing.join(', ')}`);
+  }
   console.log(`lighthouse ${path}: ${CATS.map((c) => `${c} ${med[c]}`).join(' · ')} · LCP ${results[path].lcpMs} ms · CLS ${results[path].cls} · TBT ${results[path].tbtMs} ms`);
 }
 
