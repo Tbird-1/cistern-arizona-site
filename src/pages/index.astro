@@ -1,59 +1,20 @@
 ---
 /**
- * Stage 1 shell: only the hero text (desktop draft, approved copy) so the layout
- * has real content to render. Stage 2 builds the full home page.
+ * The whole site: one scrolling page (CLAUDE.md, owner decision D8).
+ * Section order follows the owner's brief and the approved drafts.
  */
 import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import NeedsIndex from '../components/NeedsIndex.astro';
+import Promises from '../components/Promises.astro';
+import Waitlist from '../components/Waitlist.astro';
 ---
 
-<Base description="Cistern Arizona is one giving fund for the whole state. We measure need with a published formula, use AI to watch the news for new needs, and people approve every grant.">
-  <section class="container hero" aria-labelledby="hero-title">
-    <p class="eyebrow">A nonprofit in formation · All 15 counties</p>
-    <h1 id="hero-title">Every dollar, sent where Arizona needs it most.</h1>
-    <p class="lede measure">
-      Cistern Arizona is one giving fund for the whole state. We measure need with a published formula, use AI to
-      watch the news for new needs, and people approve every grant.
-    </p>
-  </section>
+<Base description="Cistern Arizona is one giving fund for the whole state, in formation. We measure need with a published formula, use AI to watch the news for new needs, and people approve every grant.">
+  <Hero />
+  <HowItWorks />
+  <NeedsIndex />
+  <Promises />
+  <Waitlist />
 </Base>
-
-<style>
-  .hero {
-    padding-block: var(--space-11) 72px;
-  }
-
-  .eyebrow {
-    margin-bottom: 20px;
-  }
-
-  h1 {
-    margin: 0;
-    max-width: 16ch;
-    font-weight: 800;
-    font-size: clamp(2.5rem, 6vw, 4.25rem);
-    line-height: 1.02;
-    letter-spacing: -0.025em;
-  }
-
-  .lede {
-    margin: var(--space-3) 0 0;
-    max-width: 600px;
-    font-size: 1.25rem;
-    line-height: 1.55;
-    color: var(--muted);
-  }
-
-  @media (max-width: 599px) {
-    .hero {
-      padding-block: var(--space-5) var(--space-6);
-    }
-
-    h1 {
-      line-height: 1.04;
-    }
-
-    .lede {
-      font-size: 1.125rem;
-    }
-  }
-</style>

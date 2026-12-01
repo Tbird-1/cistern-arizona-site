@@ -20,6 +20,11 @@
   --primary-hover: #0a474b;
   --on-primary: #ffffff;
   --on-primary-muted: #e3eeec; /* body text on the teal waitlist band (draft) */
+  /* Full-width waitlist band. Light: the primary teal. Dark: a deep teal, so the
+     bright dark-theme accent stays on buttons and links, not a whole section. */
+  --band: #0e5a5f;
+  --on-band: #ffffff;
+  --on-band-muted: #e3eeec;
   --tint: #e3eeec;
   --on-tint: #22363b; /* "Why Cistern" body text on tint (draft) */
   --bar-track: #eee8de;
@@ -31,6 +36,9 @@
    */
   --field-border: #7f8e8c;
   --focus-ring: #0e5a5f;
+  --error: #b42318; /* form error border and text */
+  --error-text: #b42318;
+  --error-tint: #fdeceb;
   --timeline-rail: #cfe0de; /* decorative connector on the phone timeline (draft) */
   --scrim: rgb(23 38 43 / 0.45);
   --shadow-card: 0 14px 30px rgb(23 38 43 / 0.08);
@@ -65,6 +73,7 @@
   --max-width: 1160px;
   --gutter: 24px;
   --touch: 44px;
+  --header-h: 80px; /* sticky header; anchors land below it */
 
   /* Motion (CLAUDE.md: 150–250 ms small, 300–500 ms large, ease-out) */
   --dur-fast: 150ms;
@@ -89,6 +98,9 @@
     --primary-hover: #82d3ce;
     --on-primary: #062a2c;
     --on-primary-muted: #0d3b3e;
+    --band: #103c3f;
+    --on-band: #eef3f1;
+    --on-band-muted: #c9dbd9;
     --tint: #16353a;
     --on-tint: #d5e3e1;
     --bar-track: #23383c;
@@ -96,6 +108,9 @@
     --link-hover: #9adfda;
     --field-border: #6d8487;
     --focus-ring: #74cdc7;
+    --error: #f29b92;
+    --error-text: #f6aea7;
+    --error-tint: #3a2124;
     --timeline-rail: #2c4a4e;
     --scrim: rgb(0 0 0 / 0.6);
     --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);
@@ -119,6 +134,9 @@
   --primary-hover: #82d3ce;
   --on-primary: #062a2c;
   --on-primary-muted: #0d3b3e;
+  --band: #103c3f;
+  --on-band: #eef3f1;
+  --on-band-muted: #c9dbd9;
   --tint: #16353a;
   --on-tint: #d5e3e1;
   --bar-track: #23383c;
@@ -126,6 +144,9 @@
   --link-hover: #9adfda;
   --field-border: #6d8487;
   --focus-ring: #74cdc7;
+  --error: #f29b92;
+  --error-text: #f6aea7;
+  --error-tint: #3a2124;
   --timeline-rail: #2c4a4e;
   --scrim: rgb(0 0 0 / 0.6);
   --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);

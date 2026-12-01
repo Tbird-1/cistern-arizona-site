@@ -1,0 +1,407 @@
+---
+/**
+ * Waitlist (owner decision D1). One form, posting to /api/waitlist/.
+ *
+ * JavaScript off: a normal POST; the function answers 303 to #joined,
+ * #waitlist-error or #waitlist-offline, and CSS :target shows that message
+ * (errors are general without JS; the browser's own required/email checks still run).
+ * JavaScript on: the script validates inline, shows a loading state, sends JSON,
+ * and reuses the same three messages.
+ * Nothing is stored and nothing leaves the site until the owner adds a provider key.
+ */
+import Copy from './Copy.astro';
+import { MESSAGES, ROLES } from '../lib/waitlist';
+---
+
+<section id="waitlist" class="waitlist" aria-labelledby="waitlist-title" tabindex="-1">
+  <div class="container waitlist-inner">
+    <div class="waitlist-text">
+      <h2 id="waitlist-title" class="rv">Be first to give.</h2>
+      <p class="rv">
+        <Copy
+          wide="We're not accepting donations yet. Join the list to hear when we launch, or to tell us about an Arizona nonprofit we should know."
+          narrow="We're not accepting donations yet. Join the list to hear when we launch, or tell us about a nonprofit we should know."
+        />
+      </p>
+    </div>
+
+    <div class="wl-card rv" data-waitlist>
+      <div id="joined" class="wl-state wl-success" role="status" tabindex="-1" data-state="joined">
+        <h3>You're on the list.</h3>
+        <p>Thank you. We'll email you when Cistern Arizona opens for giving.</p>
+      </div>
+      <div id="waitlist-offline" class="wl-state wl-notice" role="status" tabindex="-1" data-state="offline">
+        <p><strong>The waitlist isn't open yet, so nothing was saved.</strong> Please check back soon.</p>
+      </div>
+      <div id="waitlist-error" class="wl-state wl-notice wl-error" role="alert" tabindex="-1" data-state="error">
+        <p>
+          <strong>Something went wrong, and you're not on the list yet.</strong> Please check your email address and try
+          again.
+        </p>
+      </div>
+
+      <form class="wl-form" action="/api/waitlist/" method="post" data-waitlist-form>
+        <div class="field">
+          <label for="wl-name">Name</label>
+          <input class="fld" id="wl-name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="wl-name-help wl-name-error" />
+          <p class="help" id="wl-name-help">Optional.</p>
+          <p class="error" id="wl-name-error" data-error-for="name"></p>
+        </div>
+        <div class="field">
+          <label for="wl-email">Email</label>
+          <input class="fld" id="wl-email" name="email" type="email" required autocomplete="email" maxlength="254" aria-describedby="wl-email-error" />
+          <p class="error" id="wl-email-error" data-error-for="email"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="wl-zip">ZIP code</label>
+            <input class="fld" id="wl-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" aria-describedby="wl-zip-help wl-zip-error" />
+            <p class="help" id="wl-zip-help">Optional.</p>
+            <p class="error" id="wl-zip-error" data-error-for="zip"></p>
+          </div>
+          <div class="field">
+            <label for="wl-role">I'm interested as a</label>
+            <select class="fld" id="wl-role" name="role" aria-describedby="wl-role-error">
+              {ROLES.map((r) => <option>{r}</option>)}
+            </select>
+            <p class="error" id="wl-role-error" data-error-for="role"></p>
+          </div>
+        </div>
+        <!-- Left empty by people; bots that fill every field are quietly ignored. -->
+        <div class="hp" aria-hidden="true">
+          <label for="wl-website">Leave this empty</label>
+          <input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button class="btn btn-primary wl-submit" type="submit" data-submit>
+          <span data-submit-label>Join the waitlist</span>
+        </button>
+        <p class="fine">We'll only email you about Cistern Arizona. Unsubscribe anytime.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script define:vars={{ MESSAGES }} is:inline>
+  window.__waitlistMessages = MESSAGES;
+</script>
+
+<style>
+  .waitlist {
+    background: var(--band);
+    color: var(--on-band);
+  }
+
+  /* On the band itself (outside the white card) the ring uses the band's text color. */
+  .waitlist-text :focus-visible {
+    outline-color: var(--on-band);
+  }
+
+  .waitlist-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-6);
+    padding-block: var(--space-11);
+  }
+
+  .waitlist-text {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--on-band);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .waitlist-text p {
+    max-width: var(--measure);
+    margin: 20px 0 0;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--on-band-muted);
+  }
+
+  .wl-card {
+    flex: 1 1 420px;
+    min-width: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  /* ---- States: hidden until targeted (no JS) or shown by the script ---- */
+  .wl-state {
+    display: none;
+  }
+
+  .wl-state:target,
+  .wl-state.is-shown {
+    display: block;
+  }
+
+  #joined:target ~ form,
+  .wl-card[data-done] form {
+    display: none;
+  }
+
+  .wl-success h3 {
+    margin: 0 0 var(--space-1);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .wl-success p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .wl-notice {
+    margin-bottom: var(--space-3);
+    padding: 12px var(--space-2);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius-sm);
+    background: var(--tint);
+    color: var(--on-tint);
+  }
+
+  .wl-notice p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .wl-error {
+    border-left-color: var(--error);
+    background: var(--error-tint);
+    color: var(--ink);
+  }
+
+  /* ---- Form ---- */
+  .wl-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Side by side only inside the ZIP/role row (as in the desktop draft). */
+  .field-row > .field {
+    flex: 1 1 180px;
+  }
+
+  label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .fld {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1.5px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+
+  select.fld {
+    padding-inline: 12px;
+  }
+
+  .fld:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px var(--field-glow);
+  }
+
+  .fld:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .fld[aria-invalid='true'] {
+    border-color: var(--error);
+  }
+
+  .help {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--caption);
+  }
+
+  .error {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--error-text);
+  }
+
+  .error:empty {
+    display: none;
+  }
+
+  .hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .wl-submit {
+    height: 52px;
+    margin-top: 4px;
+    font-size: 1.0625rem;
+  }
+
+  .wl-submit[aria-busy='true'] {
+    cursor: progress;
+    opacity: 0.85;
+  }
+
+  .fine {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--caption);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fld {
+      transition:
+        border-color var(--dur-fast) ease-out,
+        box-shadow var(--dur-fast) ease-out;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .waitlist-inner {
+      gap: var(--space-3);
+      padding-block: var(--space-6);
+    }
+
+    h2 {
+      font-size: 2.125rem;
+    }
+
+    .waitlist-text p {
+      margin-top: 14px;
+      font-size: 1rem;
+    }
+
+    .wl-card {
+      padding: 22px;
+    }
+
+    .wl-form {
+      gap: 14px;
+    }
+
+    .field-row {
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-row > .field {
+      flex: none;
+    }
+
+    .wl-submit {
+      border-radius: 10px;
+    }
+
+    .fine {
+      font-size: 0.8125rem;
+    }
+  }
+</style>
+
+<script>
+  type Outcome = 'joined' | 'invalid' | 'offline' | 'error';
+  const M = (window as unknown as { __waitlistMessages: Record<string, string> }).__waitlistMessages;
+  const card = document.querySelector<HTMLElement>('[data-waitlist]');
+  const form = document.querySelector<HTMLFormElement>('[data-waitlist-form]');
+
+  if (card && form) {
+    form.noValidate = true; // the script shows its own inline messages
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const label = form.querySelector<HTMLElement>('[data-submit-label]')!;
+    const idle = label.textContent;
+
+    const show = (state: string | null) => {
+      for (const el of card.querySelectorAll<HTMLElement>('[data-state]')) el.classList.toggle('is-shown', el.dataset.state === state);
+      if (state === 'joined') card.setAttribute('data-done', '');
+      if (state) card.querySelector<HTMLElement>(`[data-state="${state}"]`)?.focus();
+    };
+
+    const setErrors = (errors: Record<string, string>) => {
+      for (const p of form.querySelectorAll<HTMLElement>('[data-error-for]')) {
+        const name = p.dataset.errorFor!;
+        const field = form.elements.namedItem(name) as HTMLInputElement | null;
+        p.textContent = errors[name] || '';
+        if (field) {
+          if (errors[name]) field.setAttribute('aria-invalid', 'true');
+          else field.removeAttribute('aria-invalid');
+        }
+      }
+      const first = Object.keys(errors)[0];
+      if (first) (form.elements.namedItem(first) as HTMLElement | null)?.focus();
+    };
+
+    const check = (data: Record<string, string>) => {
+      const errors: Record<string, string> = {};
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email.trim())) errors.email = M.email;
+      if (data.zip.trim() && !/^\d{5}$/.test(data.zip.trim())) errors.zip = M.zip;
+      return errors;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      const errors = check(data);
+      setErrors(errors);
+      show(null);
+      if (Object.keys(errors).length) return;
+
+      submit.setAttribute('aria-busy', 'true');
+      submit.disabled = true;
+      label.textContent = 'Joining…';
+      let outcome: Outcome = 'error';
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const json = (await res.json()) as { outcome: Outcome; errors?: Record<string, string> };
+        outcome = json.outcome;
+        if (outcome === 'invalid') setErrors(json.errors || {});
+      } catch {
+        outcome = 'error';
+      } finally {
+        submit.removeAttribute('aria-busy');
+        submit.disabled = false;
+        label.textContent = idle;
+      }
+      if (outcome !== 'invalid') show(outcome);
+    });
+  }
+</script>

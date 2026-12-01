@@ -1,0 +1,132 @@
+---
+/**
+ * "What we promise" (nav label "Our promises", owner D9). Cards on desktop,
+ * a checkmark list on phones. "Open method" and "Every dollar shown" are worded
+ * as commitments (owner D6 and Q3): the AI instructions and the ledger don't exist yet.
+ */
+import Copy from './Copy.astro';
+
+const PROMISES = [
+  {
+    title: 'Open method',
+    wide: "Our formula and data are published on this page, so anyone can check our math. We'll publish our AI instructions too.",
+    narrow: "Formula and data are on this page. We'll publish our AI instructions too.",
+  },
+  {
+    title: 'People decide',
+    wide: 'AI suggests. A grants committee of Arizonans approves every grant.',
+    narrow: 'AI suggests. A committee of Arizonans approves every grant.',
+  },
+  {
+    title: 'All of Arizona',
+    wide: 'Every county counts. Ten percent of each grant round is set aside for rural counties.',
+    narrow: 'Ten percent of each grant round is set aside for rural counties.',
+  },
+  {
+    title: 'Every dollar shown',
+    wide: 'Every grant will be listed in a public ledger, with who received it and why.',
+    narrow: 'Every grant will be listed in a public ledger.',
+  },
+];
+---
+
+<section id="promises" class="band" aria-labelledby="promises-title" tabindex="-1">
+  <div class="container">
+    <h2 id="promises-title" class="section-title rv">What we promise</h2>
+    <ul class="promises" role="list">
+      {
+        PROMISES.map((p, i) => (
+          <li class={`promise card card-ground rv s${i + 1}`}>
+            <svg class="check" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div>
+              <h3>{p.title}</h3>
+              <p>
+                <Copy wide={p.wide} narrow={p.narrow} />
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .promises {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .promise {
+    flex: 1 1 230px;
+    padding: 28px;
+  }
+
+  .check {
+    display: none;
+    flex: none;
+    margin-top: 2px;
+    color: var(--primary);
+  }
+
+  h3 {
+    margin: 0 0 var(--space-1);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* Phone draft: checkmark list with dividers. */
+  @media (max-width: 599px) {
+    .promises {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0;
+      margin-top: 20px;
+    }
+
+    .promise {
+      display: flex;
+      flex: none;
+      gap: 14px;
+      padding: 18px 0;
+      border-radius: 0;
+      border-top: 1px solid var(--border);
+      background: none;
+    }
+
+    .promise:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .promise:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .check {
+      display: block;
+    }
+
+    h3 {
+      margin-bottom: 4px;
+      font-size: 1.125rem;
+    }
+
+    p {
+      font-size: 0.9375rem;
+      line-height: 1.55;
+    }
+  }
+</style>

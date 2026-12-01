@@ -1,0 +1,33 @@
+---
+/** The only other route on the site. New copy for owner approval. */
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" description="This page doesn't exist. Cistern Arizona is a single page." noindex>
+  <section class="container nf" aria-labelledby="nf-title">
+    <p class="eyebrow">404</p>
+    <h1 id="nf-title">Page not found</h1>
+    <p class="lede">This page doesn't exist. Everything about Cistern Arizona is on one page.</p>
+    <a class="btn btn-primary btn-large" href="/">Go to the home page</a>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: var(--space-11);
+  }
+
+  h1 {
+    margin: var(--space-1) 0 var(--space-2);
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .lede {
+    max-width: var(--measure);
+    margin: 0 0 var(--space-4);
+    font-size: 1.125rem;
+    color: var(--muted);
+  }
+</style>

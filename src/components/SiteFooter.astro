@@ -1,12 +1,35 @@
 ---
-/** Footer from the drafts. The legal notice is required on every page (CLAUDE.md). */
+/**
+ * Footer: the in-formation notice (required on every page, verbatim), contact,
+ * and an expandable "Privacy" section about what the waitlist stores and why.
+ * The privacy text is new copy for owner approval; facts we don't have are placeholders.
+ */
 import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../config';
 ---
 
 <footer class="site-footer">
   <div class="container footer-inner">
     <p class="legal" data-legal-notice>{LEGAL_NOTICE}</p>
-    <p>Contact: {CONTACT_EMAIL} · © {COPYRIGHT_YEAR} {SITE_NAME}</p>
+    <p class="contact">Contact: {CONTACT_EMAIL} · © {COPYRIGHT_YEAR} {SITE_NAME}</p>
+
+    <details class="privacy" data-details="privacy">
+      <summary>Privacy</summary>
+      <div class="privacy-body">
+        <p>
+          The waitlist form asks for your email address and, if you choose, your name, ZIP code and how you're
+          interested. We use your email only to write to you about Cistern Arizona. Your name, ZIP code and interest
+          help us understand who is joining and from where in Arizona.
+        </p>
+        <p>
+          Your details are kept by our email provider, [PLACEHOLDER: email provider], for [PLACEHOLDER: retention
+          period]. Every email we send has an unsubscribe link.
+        </p>
+        <p>
+          This site has no analytics, no tracking and no advertising. It only remembers your light or dark theme
+          choice, in your own browser.
+        </p>
+      </div>
+    </details>
   </div>
 </footer>
 
@@ -32,6 +55,52 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   .legal {
     flex: 1 1 520px;
     max-width: var(--measure);
+  }
+
+  .privacy {
+    flex: 1 1 100%;
+  }
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--touch);
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  details[open] > summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  .privacy-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: var(--measure);
+    padding-top: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after {
+      transition: transform var(--dur-slow) var(--ease-out);
+    }
   }
 
   @media (max-width: 599px) {

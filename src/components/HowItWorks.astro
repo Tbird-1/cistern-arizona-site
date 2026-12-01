@@ -1,0 +1,171 @@
+---
+/**
+ * "How it works": four cards on desktop, a numbered vertical timeline on phones.
+ * Step 4 is worded as a commitment (owner Q3), since grants and the ledger don't exist yet.
+ */
+import Copy from './Copy.astro';
+
+const STEPS = [
+  {
+    title: 'Give once',
+    wide: 'Your gift goes into one Arizona fund. No need to research dozens of charities yourself.',
+    narrow: 'Your gift goes into one Arizona fund. No need to research dozens of charities.',
+  },
+  {
+    title: 'Measure need',
+    wide: 'Our Needs Index scores every county from public data: poverty, child poverty, long-term poverty and rural access.',
+    narrow: 'Our Needs Index scores every county from public data on poverty and rural access.',
+  },
+  {
+    title: 'Watch the news',
+    wide: 'AI reads Arizona news each day and flags new needs, like a heat wave or a plant closure. A person checks every flag.',
+    narrow: 'AI reads Arizona news daily and flags new needs, like a heat wave. A person checks every flag.',
+  },
+  {
+    title: 'Grant and report',
+    wide: "A grants committee will approve each grant to a vetted local nonprofit, and we'll publish where every dollar went.",
+    narrow: "A grants committee will approve each grant to a vetted local nonprofit. We'll publish every dollar.",
+  },
+];
+---
+
+<section id="how" class="band" aria-labelledby="how-title" tabindex="-1">
+  <div class="container">
+    <h2 id="how-title" class="section-title rv">How it works</h2>
+    <p class="intro"><Copy wide="Four steps, and every one of them is public." /></p>
+    <ol class="steps" role="list">
+      {
+        STEPS.map((s, i) => (
+          <li class={`step card rv s${i + 1}`}>
+            <span class="num" aria-hidden="true">
+              <Copy wide={`0${i + 1}`} narrow={`${i + 1}`} />
+            </span>
+            <div class="step-body">
+              <h3>
+                <span class="visually-hidden">Step {i + 1}: </span>
+                {s.title}
+              </h3>
+              <p>
+                <Copy wide={s.wide} narrow={s.narrow} />
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .intro {
+    max-width: 640px;
+    margin: 12px 0 0;
+    font-size: 1.125rem;
+    color: var(--muted);
+  }
+
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    flex: 1 1 230px;
+    padding: 28px;
+  }
+
+  .num {
+    display: block;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 0.9375rem;
+    color: var(--primary);
+  }
+
+  h3 {
+    margin: 12px 0 var(--space-1);
+    font-size: 1.3125rem;
+    font-weight: 700;
+  }
+
+  .step p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* Phone draft: numbered vertical timeline. */
+  @media (max-width: 599px) {
+    .intro {
+      display: none;
+    }
+
+    .steps {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0;
+      margin-top: 28px;
+    }
+
+    .step {
+      position: relative;
+      display: flex;
+      flex: none;
+      gap: var(--space-2);
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .step:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .num {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Rail from each number down to the next. */
+    .step:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      top: 36px;
+      bottom: 0;
+      left: 17px;
+      width: 2px;
+      background: var(--timeline-rail);
+    }
+
+    .step-body {
+      padding: 6px 0 28px;
+    }
+
+    .step:last-child .step-body {
+      padding-bottom: 0;
+    }
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 1.1875rem;
+    }
+
+    .step p {
+      line-height: 1.55;
+    }
+  }
+</style>
