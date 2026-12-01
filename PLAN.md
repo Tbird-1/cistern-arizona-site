@@ -325,3 +325,33 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
 8. **Vercel extras stay off:** Analytics, Speed Insights, and Settings → General → Vercel Toolbar, for preview and production.
 9. **Optional:** Vercel → Settings → Deployment Protection → "Protection Bypass for Automation". That would let Claude test previews directly; you would set it up, and never paste the secret into chat.
 10. **Domain** (when ready): Vercel → Settings → Domains → Add. Then set `SITE_URL` and redeploy.
+
+## 12. Autonomous run (started 2026-12-01)
+
+Resume from the first unchecked item. Part A is PR on `stage/05-launch`; Part B is a new PR on `stage/06-qa`.
+
+**Part A (function and content)**
+- [ ] A1. The two renamed titles kept; old → new shown in the PR under "Needs owner decision"
+- [ ] A2. Index math: one data module, one calculation function, tests, `npm run data:check`, $500 minimum on the page
+- [ ] A3. Waitlist ready for the key: provider interface, Buttondown adapter, `EMAIL_PROVIDER` / `EMAIL_API_KEY`, mocked tests, page states
+- [ ] A4. Launch switches: one `SITE_URL` in `site.ts`; `npm run prelaunch`
+- [ ] A5. Claims review: table in the PR; unproven claims reworded as commitments
+- [ ] A6. Part A PR merged (checks green, preview loads), production checked
+
+**Part B (quality, PR on `stage/06-qa`)**
+- [ ] B1. Responsive QA (320 / 375 / 768 / 1024 / 1440, light and dark)
+- [ ] B2. Accessibility (keyboard, focus, zoom, text spacing, contrast, axe zero)
+- [ ] B3. Performance (Lighthouse desktop and mobile ≥ 95; blocking in CI after two clean runs)
+- [ ] B4. Share and search basics (Open Graph, Twitter, one Organization JSON-LD, sitemap, robots, 404)
+- [ ] B5. `.astro` type-check and lint (timeboxed, two tries)
+- [ ] B6. Finish: PLAN.md refreshed (§11 click paths and launch order), merge, production check
+
+## 13. Decisions made while I was away
+
+(Newest last.)
+
+1. **Index inputs.** The repo has each county's need score, rural flag and its grant before the minimum, but not the raw poverty measures or the weights behind the 90% share. I did not invent them. The calculation function implements the whole published method (weights, 90/10, $500 minimum, news adjustment, whole-dollar rounding), and the site's data module feeds it the recorded pre-minimum amounts. `npm run data:check` proves the output equals `data/index-v0.1.json` and the invariants hold. Supplying the raw measures is an open question (§14).
+
+## 14. Blocked
+
+(none yet)
