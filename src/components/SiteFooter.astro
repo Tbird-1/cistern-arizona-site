@@ -31,13 +31,13 @@ const live = isWaitlistLive(process.env);
         {
           live ? (
             <p>
-              Your details are kept by our email provider, <Fact name="EMAIL_PROVIDER" />, for{' '}
+              Your details are kept by our email provider, <Fact name="EMAIL_PROVIDER_NAME" />, for{' '}
               <Fact name="RETENTION_PERIOD" />. Every email we send has an unsubscribe link.
             </p>
           ) : (
             <p>
               Signups aren't open yet, so the form saves nothing today. Once they open, your details will be kept by
-              our email provider, <Fact name="EMAIL_PROVIDER" />, for <Fact name="RETENTION_PERIOD" />. Every email
+              our email provider, <Fact name="EMAIL_PROVIDER_NAME" />, for <Fact name="RETENTION_PERIOD" />. Every email
               we send will have an unsubscribe link.
             </p>
           )

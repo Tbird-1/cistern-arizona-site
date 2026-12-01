@@ -6,6 +6,7 @@
  * passes the headers the checks need.
  */
 import type { APIRoute } from 'astro';
+import { SITE_URL } from '../../config/site';
 import { handleWaitlist, readLimited, MAX_BODY } from '../../lib/waitlist';
 
 export const prerender = false;
@@ -34,9 +35,9 @@ export const ALL: APIRoute = async ({ request }) => {
       secFetchSite: h.get('sec-fetch-site') || '',
     },
     {
-      WAITLIST_PROVIDER: process.env.WAITLIST_PROVIDER,
-      WAITLIST_API_KEY: process.env.WAITLIST_API_KEY,
-      SITE_URL: process.env.SITE_URL,
+      EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
+      EMAIL_API_KEY: process.env.EMAIL_API_KEY,
+      SITE_URL,
       VERCEL: process.env.VERCEL,
       VERCEL_URL: process.env.VERCEL_URL,
       VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,

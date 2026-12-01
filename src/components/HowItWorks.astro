@@ -2,12 +2,12 @@
 /**
  * "How it works": four steps in a plain grid with thin top rules on wider screens,
  * a numbered vertical timeline on phones. One number per step (no copy pair).
- * Step 4 is worded as a commitment (owner Q3), since grants and the ledger don't exist yet.
+ * Every step is worded as a plan or commitment: gifts, the daily news reading, the committee and the ledger don't exist yet.
  */
 const STEPS = [
   {
-    title: 'Give once',
-    text: "Your gift goes into one Arizona fund, so you don't have to research dozens of charities yourself.",
+    title: 'Give once, when we open',
+    text: "When we begin accepting gifts, they will go into one Arizona fund, so you won't have to research dozens of charities yourself.",
   },
   {
     title: 'Measure need',
@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: 'Watch the news',
-    text: 'AI reads Arizona news each day and flags new needs, such as a heat wave or a plant closure. A person checks every flag.',
+    text: 'We plan to have AI read Arizona news each day and flag new needs, such as a heat wave or a plant closure. A person will check every flag.',
   },
   {
     title: 'Grant and report',
@@ -27,7 +27,7 @@ const STEPS = [
 <section id="how" class="band" aria-labelledby="how-title" tabindex="-1">
   <div class="container">
     <h2 id="how-title" class="section-title rv">How it works</h2>
-    <p class="intro">Each of the four steps is done in public.</p>
+    <p class="intro">We plan to do each of the four steps in public.</p>
     <ol class="steps" role="list">
       {
         STEPS.map((s, i) => (

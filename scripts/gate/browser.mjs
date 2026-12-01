@@ -484,7 +484,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     }));
     const expBars = counties.slice(0, 5).map((c) => ({ county: c.county, value: String(Math.round(c.severity)), width: `${Math.round(c.severity)}%` }));
     if (JSON.stringify(got.bars) !== JSON.stringify(expBars)) fail(`numbers ${width}: bar chart ${JSON.stringify(got.bars)} != JSON ${JSON.stringify(expBars)}`);
-    const expRows = counties.map((c) => [c.county, c.severity.toFixed(1), c.rural ? 'Yes' : 'No', usd(c.grant)]);
+    const expRows = counties.map((c) => [c.county, c.severity.toFixed(1), c.rural ? 'Yes' : 'No', usd(c.grant) + (c.grant_before_minimum < data.minimum_grant_usd ? ' (minimum)' : '')]);
     if (JSON.stringify(got.rows) !== JSON.stringify(expRows)) fail(`numbers ${width}: county table does not match the JSON`);
     // The chart itself (visible text inside the figure) says it is a test run and not live grants.
     if (!/test run/i.test(got.chartLabel)) fail(`labels ${width}: chart caption lacks "Test run" ("${got.chartLabel}")`);

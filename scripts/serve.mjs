@@ -101,7 +101,7 @@ async function runFunction(req, res, pathname) {
     return res.end('Not found');
   }
   const mode = String(req.headers['x-gate-waitlist-mode'] || 'offline');
-  const env = mode === 'offline' ? {} : { WAITLIST_PROVIDER: 'buttondown', WAITLIST_API_KEY: 'gate-fake-key' }; // gate-secrets: fake-value
+  const env = mode === 'offline' ? {} : { EMAIL_PROVIDER: 'buttondown', EMAIL_API_KEY: 'gate-fake-key' }; // gate-secrets: fake-value
   const fakeProvider = async () => (mode === 'joined' ? { status: 201, text: async () => '' } : { status: 500, text: async () => '' });
   const body = req.method === 'POST' ? await readBody(req) : '';
   const h = (n) => req.headers[n];

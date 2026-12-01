@@ -50,7 +50,7 @@ h1{font-family:A;font-weight:800;font-size:72px;line-height:1.05;letter-spacing:
 </style></head><body>
 <div class="brand"><svg width="56" height="56" viewBox="0 0 32 32"><g fill="none" stroke="${C.primary}" stroke-width="2.5" stroke-linecap="round">${MARK}</g></svg>Cistern Arizona</div>
 <div><p class="tag">A nonprofit in formation for all 15 Arizona counties</p>
-<h1>Every dollar, sent where Arizona needs it most.</h1></div>
+<h1>Every dollar will go where Arizona needs it most.</h1></div>
 </body></html>`;
 
 const browser = await chromium.launch();

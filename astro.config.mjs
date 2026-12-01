@@ -4,9 +4,10 @@ import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
 import { securityHeadersIntegration } from './scripts/security-headers.mjs';
 
-// SITE_URL is set in Vercel once a domain exists; until then canonical URLs
-// point at a clearly fake host so nothing looks production-ready by accident.
-const site = process.env.SITE_URL || 'https://cistern-arizona.example';
+// One SITE_URL, in src/config/site.ts: canonical links, Open Graph URLs, the sitemap,
+// robots.txt and security.txt all follow it. Until the domain exists it is a clearly
+// fake host, so nothing looks production-ready by accident (npm run prelaunch lists it).
+import { SITE_URL as site } from './src/config/site.ts';
 
 export default defineConfig({
   site,

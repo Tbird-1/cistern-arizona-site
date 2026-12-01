@@ -17,7 +17,8 @@ import { builtPages, visibleText, REPORT_DIR } from './pages.mjs';
 
 const CONFIG = 'src/config/site.ts';
 const configSrc = readFileSync(new URL('../../' + CONFIG, import.meta.url), 'utf8');
-const { PLACEHOLDERS } = await import('../../' + CONFIG);
+const { PLACEHOLDERS, SITE_URL } = await import('../../' + CONFIG);
+const { resolveProvider } = await import('../../src/lib/email-provider.ts');
 const NOTICE = configSrc.match(/LEGAL_NOTICE =\s*'([^']+)'/)?.[1];
 const problems = [];
 
@@ -27,8 +28,7 @@ if (!/export const DONATIONS_ENABLED = false as const;/.test(configSrc)) {
 }
 
 // Origins a page may reference. The site's own canonical/OG host is allowed.
-const site = process.env.SITE_URL || 'https://cistern-arizona.example';
-const ALLOWED_ORIGINS = new Set([new URL(site).origin, 'http://www.w3.org']);
+const ALLOWED_ORIGINS = new Set([new URL(SITE_URL).origin, 'http://www.w3.org']);
 
 const markersOnPages = new Map(); // name -> Set of page paths
 const pages = builtPages();
@@ -91,8 +91,7 @@ for (const { file, path } of pages) {
 // 4. Waitlist honesty: with no provider configured at build time, the home page must say
 //    up front (before anyone types) that signups aren't open yet.
 {
-  const provider = (process.env.WAITLIST_PROVIDER || '').trim().toLowerCase();
-  const live = provider === 'buttondown' && (process.env.WAITLIST_API_KEY || '').trim() !== '';
+  const live = resolveProvider(process.env) !== null;
   const home = pages.find((p) => p.path === '/');
   if (home && !live) {
     const html = readFileSync(home.file, 'utf8');

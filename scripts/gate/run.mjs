@@ -35,6 +35,8 @@ run('secret scan', node, ['scripts/gate/secrets.mjs']);
 run('contrast', node, ['scripts/gate/contrast.mjs']);
 run('style rules: token colors, type scale, one radius, no shadows', node, ['scripts/gate/style-rules.mjs']);
 run('waitlist handler unit test: method, origin, content type, size, fields, honeypot, timeout, no key or PII leaked', node, ['scripts/gate/waitlist-unit.mjs']);
+run('Index calculation unit test: sums to the pool, $500 minimum, 10% rural reserve, whole dollars, scores 0-100', node, ['scripts/gate/allocation-unit.mjs']);
+run('data check: the Index table equals the recorded test run', node, ['scripts/data-check.mjs']);
 if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
   process.exit(1);
