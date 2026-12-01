@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
+import { securityHeadersIntegration } from './scripts/security-headers.mjs';
 
 // SITE_URL is set in Vercel once a domain exists; until then canonical URLs
 // point at a clearly fake host so nothing looks production-ready by accident.
@@ -20,5 +21,7 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'never' },
   vite: { build: { assetsInlineLimit: 0 } },
   adapter: vercel({ webAnalytics: { enabled: false } }),
-  integrations: [sitemap({ filter: (page) => !page.includes('404') })],
+  // securityHeadersIntegration must run after the adapter (it edits the adapter's
+  // .vercel/output/config.json); Astro always runs the adapter's hooks first.
+  integrations: [sitemap({ filter: (page) => !page.includes('404') }), securityHeadersIntegration()],
 });
