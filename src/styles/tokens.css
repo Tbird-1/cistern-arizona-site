@@ -42,7 +42,7 @@
   /* Type: Archivo headings, Public Sans body, nothing else */
   --font-heading: 'Archivo Variable', 'Archivo Fallback', system-ui, sans-serif;
   --font-body: 'Public Sans Variable', 'Public Sans Fallback', system-ui, sans-serif;
-  --measure: 66ch; /* body copy around 60–70 characters per line */
+  --measure: 31em; /* about 60–70 characters per line in Public Sans (a ch is a wide "0", so 66ch held ~87) */
 
   /* Type scale (one set of sizes used everywhere) */
   --step--1: 0.875rem; /* 14px: captions, help text, footer, table */
