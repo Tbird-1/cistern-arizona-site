@@ -15,7 +15,9 @@ const CATS = ['performance', 'accessibility', 'best-practices', 'seo'];
 const MIN = 95;
 // The 404 page is noindex on purpose (it must never appear in search results), which
 // Lighthouse scores as an SEO failure ("is-crawlable"). That one audit, on that one
-// page, is the only exception: any other failing audit there still fails the gate.
+// page, is the only exception: any other failing audit in that category still fails
+// the gate (audits from other categories, such as performance insights, do not count
+// against an SEO exception; the other categories must reach 95 on their own).
 const EXPECTED_FAILURES = { '/404.html': { seo: ['is-crawlable'] } };
 
 const chrome = await chromeLauncher.launch({
@@ -39,6 +41,17 @@ for (const { path } of builtPages()) {
       failing: Object.values(lhr.audits)
         .filter((a) => a.score !== null && a.score < 0.9 && a.scoreDisplayMode !== 'informative' && a.scoreDisplayMode !== 'notApplicable')
         .map((a) => a.id),
+      // The same, per category, so an expected exception is judged only against the
+      // audits of the category it is for.
+      failingByCat: Object.fromEntries(
+        CATS.map((c) => [
+          c,
+          lhr.categories[c].auditRefs
+            .map((ref) => lhr.audits[ref.id])
+            .filter((a) => a && a.score !== null && a.score < 0.9 && a.scoreDisplayMode !== 'informative' && a.scoreDisplayMode !== 'notApplicable')
+            .map((a) => a.id),
+        ]),
+      ),
     });
   }
   const med = Object.fromEntries(CATS.map((c) => [c, median(runs.map((r) => r.scores[c]))]));
@@ -53,7 +66,7 @@ for (const { path } of builtPages()) {
   for (const c of CATS) {
     if (med[c] >= MIN) continue;
     const allowed = EXPECTED_FAILURES[path]?.[c];
-    const failing = results[path].failingAudits;
+    const failing = [...new Set(runs.flatMap((r) => r.failingByCat[c]))];
     if (allowed && failing.length && failing.every((id) => allowed.includes(id))) {
       results[path].expected = `${c} ${med[c]}: only ${failing.join(', ')} fails (noindex by design)`;
       continue;

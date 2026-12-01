@@ -8,16 +8,21 @@
 // function has no such switch.
 // The gate scripts test against this so redirects (e.g. /index -> /index/)
 // behave as they will on the preview deploy.
+// Security headers (CSP, HSTS, ...) come from vercel.json, the single source, via
+// scripts/security-headers.mjs, and are set on every response: pages, assets,
+// redirects, 404s and the waitlist function, as on Vercel.
 // Usage: node scripts/serve.mjs [port]   (default 4321). Build first.
 import { createServer } from 'node:http';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { handleWaitlist } from '../src/lib/waitlist.ts';
+import { securityHeaders } from './security-headers.mjs';
 
 const ROOT = new URL('../.vercel/output/', import.meta.url).pathname;
 const STATIC = join(ROOT, 'static');
 const { routes } = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8'));
+const SECURITY = securityHeaders();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -100,6 +105,7 @@ async function runFunction(req, res, pathname) {
 }
 
 const server = createServer((req, res) => {
+  for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
   let url;
   try {
     url = new URL(req.url, 'http://localhost');

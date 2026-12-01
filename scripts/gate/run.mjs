@@ -39,7 +39,7 @@ if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
   process.exit(1);
 }
-run('built HTML: legal, third-party, placeholders', node, ['scripts/gate/check-built.mjs']);
+run('built HTML: legal, third-party, placeholders, no inline script/style', node, ['scripts/gate/check-built.mjs']);
 
 const server = spawn(node, ['scripts/serve.mjs', String(PORT)], {
   stdio: ['ignore', 'ignore', 'inherit'],
@@ -68,6 +68,7 @@ if (!ready) {
 const browserEnv = { ...process.env, GATE_SERVE_ID: SERVE_ID };
 try {
   run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, 404, single-page checks', node, ['scripts/gate/browser.mjs', BASE], browserEnv);
+  run('security: headers on every response, CSP enforced in the browser with 0 violations', node, ['scripts/gate/security.mjs', BASE], browserEnv);
   if (serverExit !== null) {
     steps.push({ name: 'gate server stayed up', ok: false });
     console.error(`gate server exited early (code ${serverExit})`);

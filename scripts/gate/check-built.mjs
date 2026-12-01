@@ -7,6 +7,10 @@
 //     one must render as its [marker] (and every marker on the site must be in that list), so the
 //     owner's list is complete. Unfilled ones are warnings; PLACEHOLDERS_STRICT=1 (right before
 //     launch, decision D12) makes them failures. The old "[PLACEHOLDER: …]" form is not allowed.
+//  4. CSP readiness (Stage 4): no inline executable <script> (every script has a src;
+//     only JSON data blocks may be inline), no <style> element, no style="" attribute,
+//     no on*="" event-handler attribute and no javascript: URL, so the CSP in vercel.json
+//     can stay script-src 'self' and style-src 'self' with no 'unsafe-inline' or hashes.
 // Usage: node scripts/gate/check-built.mjs   (exit 1 on any failure)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { builtPages, visibleText, REPORT_DIR } from './pages.mjs';
@@ -57,6 +61,19 @@ for (const { file, path } of pages) {
     }
   }
 
+  // 4. Nothing inline that the CSP (script-src 'self'; style-src 'self') would block.
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = m[1];
+    const type = attrs.match(/\stype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase() || '';
+    const isData = type === 'application/json' || type === 'application/ld+json';
+    if (!isData && !/\ssrc\s*=/i.test(attrs)) problems.push(`${path}: inline executable <script${attrs}> (move it to a file; the CSP is script-src 'self')`);
+    if (!isData && m[2].trim()) problems.push(`${path}: <script${attrs}> has inline content`);
+  }
+  if (/<style\b/i.test(html)) problems.push(`${path}: inline <style> element (the CSP is style-src 'self')`);
+  for (const m of html.matchAll(/<[a-z][^>]*?\sstyle\s*=\s*["'][^"']*["']/gi)) problems.push(`${path}: style="" attribute: ${m[0].slice(0, 80)}`);
+  for (const m of html.matchAll(/<[a-z][^>]*?\s(on[a-z]+)\s*=/gi)) problems.push(`${path}: inline event handler ${m[1]}=""`);
+  if (/(href|src|action)\s*=\s*["']\s*javascript:/i.test(html)) problems.push(`${path}: javascript: URL`);
+
   // 3. Placeholder markers rendered on this page (components/Fact.astro).
   for (const m of html.matchAll(/<span class="todo"[^>]*data-placeholder="([^"]+)"[^>]*>([\s\S]*?)<\/span>/g)) {
     const p = PLACEHOLDERS.find((x) => x.name === m[1]);
@@ -105,4 +122,4 @@ if (problems.length) {
   console.error(`check-built: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);
 }
-console.log('check-built: legal notice, donation wording and third-party URL checks pass');
+console.log('check-built: legal notice, donation wording, third-party URL and no-inline-script/style checks pass');
