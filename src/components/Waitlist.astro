@@ -9,7 +9,6 @@
  * and reuses the same three messages.
  * Nothing is stored and nothing leaves the site until the owner adds a provider key.
  */
-import Copy from './Copy.astro';
 import { MESSAGES, ROLES, isWaitlistLive } from '../lib/waitlist';
 
 // Decided at build time from Vercel's environment variables; only this boolean is used.
@@ -19,12 +18,10 @@ const live = isWaitlistLive(process.env);
 <section id="waitlist" class="waitlist" aria-labelledby="waitlist-title" tabindex="-1">
   <div class="container waitlist-inner">
     <div class="waitlist-text">
-      <h2 id="waitlist-title" class="rv">Be first to give.</h2>
+      <h2 id="waitlist-title" class="rv">Be among the first to give</h2>
       <p class="rv">
-        <Copy
-          wide="We're not accepting donations yet. Join the list to hear when we launch, or to tell us about an Arizona nonprofit we should know."
-          narrow="We're not accepting donations yet. Join the list to hear when we launch, or tell us about a nonprofit we should know."
-        />
+        We are not accepting donations yet. Join the list to hear when we open, or to tell us about an Arizona
+        nonprofit we should know.
       </p>
     </div>
 
@@ -88,7 +85,7 @@ const live = isWaitlistLive(process.env);
         <button class="btn btn-primary wl-submit" type="submit" data-submit>
           <span data-submit-label>Join the waitlist</span>
         </button>
-        <p class="fine">We'll only email you about Cistern Arizona. Unsubscribe anytime.</p>
+        <p class="fine">We'll only email you about Cistern Arizona, and you can unsubscribe at any time.</p>
       </form>
     </div>
   </div>

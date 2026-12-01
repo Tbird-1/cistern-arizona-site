@@ -142,21 +142,20 @@ Branch `stage/02-single-page`, created from `main`. One PR.
    - **No provider key set:** the form stores nothing, sends nothing anywhere, and shows the "not connected yet" state.
 7. **Footer**
    - The legal notice, word for word.
-   - `Contact: [PLACEHOLDER: contact email] · © 2026 Cistern Arizona`.
+   - `Contact: [contact email]`, then `© 2026 Cistern Arizona` (the email comes from `src/config/site.ts`, D12).
    - **`<details>` "Privacy"** (new copy). It states:
      - what the waitlist stores (name, email, ZIP, role) and why
-     - the provider (`[PLACEHOLDER: email provider]`)
-     - how long it's kept (`[PLACEHOLDER: retention]`)
+     - the provider (`[email provider]`)
+     - how long it's kept (`[retention period]`)
      - that every email has an unsubscribe link
-     - that the site has no analytics or tracking
+     - that the site sets no cookies, has no analytics or tracking, and keeps only the theme choice in the browser
 8. **404 page:** short new copy with a link home, using the same layout.
 
-### 5.2 Phone and desktop copy (D5): one rule for the whole page
+### 5.2 One text at every width (D11, replaces D5)
 
 - **One copy of the markup:** each section is built once, with a single `h1` and a single form, and no ID appears twice.
-- **Text that differs** is written as a pair of short spans, `.copy-wide` and `.copy-narrow`.
-  - **The switch is at 600 px**, the same breakpoint as the phone layout.
-  - **The unused span gets `display: none`,** which hides it from screen readers as well.
+- **Every sentence is written once** and works from 360 px up; there are no phone and desktop versions of a sentence. (The D5 `.copy-wide` / `.copy-narrow` pairs were removed in Stage 3.)
+- **Missing facts** come from `src/config/site.ts` and render as `[contact email]`-style markers (D12).
 - **Text checks run on what the page actually renders** at each width, not on the raw HTML, so hidden text can't pass or fail a check.
 
 ### 5.3 Removing the old routes
@@ -278,7 +277,7 @@ Nothing new. `mapshaper` is removed. What remains:
 | Risk | Plan |
 |---|---|
 | A sticky header (Q1) could cover the targets of anchor links. | `scroll-margin-top` is set to the header's height, and the gate checks that headings stay visible. |
-| Short phone and desktop text pairs. | Rule 5.2, plus a gate check on rendered text. |
+| Text written twice (the retired D5 phone and desktop pairs). | Rule 5.2: one text at every width, plus a gate check that no sentence renders twice. |
 | Branch previews are behind a login, so I can't test them. | The gate runs locally on the same handler code, and production is re-checked after each merge. A bypass secret is available if you want it. |
 | An old `/index` link survives from the brief Stage 1 deploy. | It 404s with a link home. It was never shared. |
 

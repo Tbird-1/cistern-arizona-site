@@ -215,22 +215,6 @@ div[tabindex='-1']:focus {
   color: var(--caption);
 }
 
-/* ---- Desktop/phone copy pairs (owner decision D5; see components/Copy.astro) ---- */
-
-.copy-narrow {
-  display: none;
-}
-
-@media (max-width: 599px) {
-  .copy-wide {
-    display: none;
-  }
-
-  .copy-narrow {
-    display: inline;
-  }
-}
-
 /* ---- Missing facts (src/config/site.ts, decision D12; see components/Fact.astro) ---- */
 
 .todo {

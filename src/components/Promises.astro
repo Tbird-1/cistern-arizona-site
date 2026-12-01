@@ -1,31 +1,25 @@
 ---
 /**
  * "What we promise" (nav label "Our promises", owner D9). Cards on desktop,
- * a checkmark list on phones. "Open method" and "Every dollar shown" are worded
+ * a checkmark list on phones. "Open method" and "Open records" are worded
  * as commitments (owner D6 and Q3): the AI instructions and the ledger don't exist yet.
  */
-import Copy from './Copy.astro';
-
 const PROMISES = [
   {
     title: 'Open method',
-    wide: "Our formula and data are published on this page, so anyone can check our math. We'll publish our AI instructions too.",
-    narrow: "Formula and data are on this page. We'll publish our AI instructions too.",
+    text: "Our formula and test data are published on this page, so anyone can check the math. We'll publish our AI instructions too.",
   },
   {
     title: 'People decide',
-    wide: 'AI suggests. A grants committee of Arizonans approves every grant.',
-    narrow: 'AI suggests. A committee of Arizonans approves every grant.',
+    text: 'AI only makes suggestions. A grants committee of Arizonans will approve every grant.',
   },
   {
     title: 'All of Arizona',
-    wide: 'Every county counts. Ten percent of each grant round is set aside for rural counties.',
-    narrow: 'Ten percent of each grant round is set aside for rural counties.',
+    text: 'All 15 counties are scored, and 10% of each grant round is set aside for rural counties.',
   },
   {
-    title: 'Every dollar shown',
-    wide: 'Every grant will be listed in a public ledger, with who received it and why.',
-    narrow: 'Every grant will be listed in a public ledger.',
+    title: 'Open records',
+    text: 'Every grant will be listed in a public ledger, with who received it and why.',
   },
 ];
 ---
@@ -42,9 +36,7 @@ const PROMISES = [
             </svg>
             <div>
               <h3>{p.title}</h3>
-              <p>
-                <Copy wide={p.wide} narrow={p.narrow} />
-              </p>
+              <p>{p.text}</p>
             </div>
           </li>
         ))

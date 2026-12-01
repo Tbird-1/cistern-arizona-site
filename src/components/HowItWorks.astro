@@ -4,28 +4,22 @@
  * a numbered vertical timeline on phones. One number per step (no copy pair).
  * Step 4 is worded as a commitment (owner Q3), since grants and the ledger don't exist yet.
  */
-import Copy from './Copy.astro';
-
 const STEPS = [
   {
     title: 'Give once',
-    wide: 'Your gift goes into one Arizona fund. No need to research dozens of charities yourself.',
-    narrow: 'Your gift goes into one Arizona fund. No need to research dozens of charities.',
+    text: "Your gift goes into one Arizona fund, so you don't have to research dozens of charities yourself.",
   },
   {
     title: 'Measure need',
-    wide: 'Our Needs Index scores every county from public data: poverty, child poverty, long-term poverty and rural access.',
-    narrow: 'Our Needs Index scores every county from public data on poverty and rural access.',
+    text: 'Our Needs Index scores each county using public data on poverty, child poverty, long-term poverty and rural access.',
   },
   {
     title: 'Watch the news',
-    wide: 'AI reads Arizona news each day and flags new needs, like a heat wave or a plant closure. A person checks every flag.',
-    narrow: 'AI reads Arizona news daily and flags new needs, like a heat wave. A person checks every flag.',
+    text: 'AI reads Arizona news each day and flags new needs, such as a heat wave or a plant closure. A person checks every flag.',
   },
   {
     title: 'Grant and report',
-    wide: "A grants committee will approve each grant to a vetted local nonprofit, and we'll publish where every dollar went.",
-    narrow: "A grants committee will approve each grant to a vetted local nonprofit. We'll publish every dollar.",
+    text: "A grants committee will approve each grant to a vetted local nonprofit. We'll publish where the money went.",
   },
 ];
 ---
@@ -33,7 +27,7 @@ const STEPS = [
 <section id="how" class="band" aria-labelledby="how-title" tabindex="-1">
   <div class="container">
     <h2 id="how-title" class="section-title rv">How it works</h2>
-    <p class="intro"><Copy wide="Four steps, and every one of them is public." /></p>
+    <p class="intro">Each of the four steps is done in public.</p>
     <ol class="steps" role="list">
       {
         STEPS.map((s, i) => (
@@ -44,9 +38,7 @@ const STEPS = [
                 <span class="visually-hidden">Step {i + 1}: </span>
                 {s.title}
               </h3>
-              <p>
-                <Copy wide={s.wide} narrow={s.narrow} />
-              </p>
+              <p>{s.text}</p>
             </div>
           </li>
         ))

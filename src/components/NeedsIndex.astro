@@ -7,7 +7,6 @@
  * says "Test run" and its note "not live grants"; the table caption carries both.
  * The chart's accessible description (its note) points to the full table below.
  */
-import Copy from './Copy.astro';
 import Fact from './Fact.astro';
 import { counties, needsIndex, score, topCounties, usd } from '../data/needsIndex';
 ---
@@ -16,14 +15,13 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
   <div class="index-text">
     <h2 id="index-title" class="section-title rv">The Arizona Needs Index</h2>
     <p class="intro rv">
-      <Copy
-        wide="Need isn't spread evenly. Our first test scores each county from 0 to 100 using Census poverty data. Rural counties with long-term poverty rise to the top, while the biggest counties still receive the most dollars because more people there need help."
-        narrow="Our first test scores each county from 0 to 100. Rural counties with long-term poverty rise to the top."
-      />
+      Need is not spread evenly across Arizona. Our first test scores each county from 0 to 100 using Census poverty
+      data. Rural counties with long-term poverty score highest. The largest counties still receive the most money,
+      because more people there need help.
     </p>
     <p class="method-link rv">
       <a href="#index-details" data-open-details>
-        <Copy wide="Read the full method and all 15 counties" narrow="Read the full method" />
+        Read the method and all 15 counties
       </a>
     </p>
   </div>
@@ -44,8 +42,8 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
       }
     </ul>
     <p class="note" id="chart-note" data-test-label="chart-note">
-      Test scores from U.S. Census poverty estimates. These are not live grants. Every county's figures are in the
-      table under “See all 15 counties” below.
+      These are test scores from U.S. Census poverty estimates, not live grants. The table under “See all 15 counties”
+      below lists every county.
     </p>
   </figure>
 
@@ -99,7 +97,7 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
         <p>
           When AI spots a new need in Arizona news, it can add a news adjustment to a county's share, capped at +10%.
         </p>
-        <p>AI only flags: a person approves every flag, and a grants committee approves every grant.</p>
+        <p>AI only flags possible needs; a person approves every flag, and a grants committee approves every grant.</p>
       </div>
     </details>
   </div>
