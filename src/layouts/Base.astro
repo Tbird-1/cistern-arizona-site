@@ -1,10 +1,8 @@
 ---
-import '@fontsource-variable/archivo/wght.css';
-import '@fontsource-variable/public-sans/wght.css';
 import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
-import bodyFont from '@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url';
+import FontFaces from '../components/FontFaces.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE_NAME } from '../config';
@@ -29,24 +27,34 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F7F4EF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0C1A1C" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F7F4EF" media="(prefers-color-scheme: light)" data-theme-color="light" />
+    <meta name="theme-color" content="#0C1A1C" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+    <FontFaces />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
-    <!-- Runs before first paint: applies a saved theme choice (no flash) and marks JS as available. -->
+    <!--
+      Runs before first paint: applies a saved theme choice (no flash), points both
+      theme-color metas at that theme so the mobile browser bar matches the page,
+      and marks JS as available. ThemeToggle.astro calls window.__applyTheme too.
+    -->
     <script is:inline>
       (function () {
         var d = document.documentElement;
         d.classList.add('js');
+        window.__applyTheme = function (t) {
+          d.dataset.theme = t;
+          var c = t === 'dark' ? '#0C1A1C' : '#F7F4EF';
+          var m = document.querySelectorAll('meta[data-theme-color]');
+          for (var i = 0; i < m.length; i++) m[i].setAttribute('content', c);
+        };
         try {
           var t = localStorage.getItem('theme');
-          if (t === 'light' || t === 'dark') d.dataset.theme = t;
+          if (t === 'light' || t === 'dark') window.__applyTheme(t);
         } catch (e) {}
       })();
     </script>
