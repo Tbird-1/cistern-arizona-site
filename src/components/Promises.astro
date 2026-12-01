@@ -47,16 +47,21 @@ const PROMISES = [
 
 <style>
   .promises {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     margin: var(--space-5) 0 0;
     padding: 0;
     list-style: none;
   }
 
+  @media (min-width: 1200px) {
+    .promises {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
   .promise {
-    flex: 1 1 230px;
     padding: var(--space-3);
   }
 
@@ -71,6 +76,7 @@ const PROMISES = [
     margin: 0 0 var(--space-1);
     font-size: var(--step-2);
     font-weight: 700;
+    line-height: 1.25;
   }
 
   p {
@@ -83,15 +89,13 @@ const PROMISES = [
   /* Phone draft: checkmark list with dividers. */
   @media (max-width: 599px) {
     .promises {
-      flex-direction: column;
-      flex-wrap: nowrap;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0;
       margin-top: var(--space-3);
     }
 
     .promise {
       display: flex;
-      flex: none;
       gap: var(--space-1-5);
       padding: var(--space-2) 0;
       border: 0;

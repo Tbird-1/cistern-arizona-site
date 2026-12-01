@@ -125,6 +125,72 @@ for (const p of unfilled) {
   if (strict) problems.push(`${p.name} is not filled in (${CONFIG}); PLACEHOLDERS_STRICT=1`);
 }
 
+// 5. Share and search basics: the tags every page needs, one Organization JSON-LD block on the
+//    home page (name, url, description only; no legal-status or tax claims), sitemap and robots.txt.
+{
+  const attr = (html, re) => html.match(re)?.[1];
+  for (const { file, path } of pages) {
+    const html = readFileSync(file, 'utf8');
+    const meta = (key) => attr(html, new RegExp(`<meta\\s+(?:property|name)="${key}"\\s+content="([^"]*)"`, 'i')) ?? attr(html, new RegExp(`<meta\\s+content="([^"]*)"\\s+(?:property|name)="${key}"`, 'i'));
+    if (!/<html[^>]*\slang="[a-z-]+"/i.test(html)) problems.push(`${path}: <html> has no lang`);
+    if (!/<meta\s+name="viewport"/i.test(html)) problems.push(`${path}: no viewport meta`);
+    const title = attr(html, /<title>([^<]*)<\/title>/i);
+    if (!title || title.length > 60) problems.push(`${path}: title missing or over 60 characters (${title?.length})`);
+    const desc = meta('description');
+    if (!desc || desc.length > 160) problems.push(`${path}: description missing or over 160 characters (${desc?.length})`);
+    for (const k of ['og:title', 'og:description', 'og:image', 'og:image:alt', 'og:url', 'og:type', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
+      if (!meta(k)) problems.push(`${path}: missing ${k}`);
+    }
+    for (const k of ['og:url', 'og:image', 'twitter:image']) {
+      const v = meta(k);
+      if (v && !v.startsWith(new URL(SITE_URL).origin + '/')) problems.push(`${path}: ${k} (${v}) does not start with SITE_URL`);
+    }
+    const noindex = /<meta\s+name="robots"\s+content="noindex"/i.test(html);
+    if (path === '/404.html' && !noindex) problems.push('/404.html: must be noindex');
+    if (path !== '/404.html') {
+      const canonical = attr(html, /<link rel="canonical" href="([^"]*)"/i);
+      if (canonical !== new URL(path, SITE_URL).href) problems.push(`${path}: canonical is ${canonical}, want ${new URL(path, SITE_URL).href}`);
+    }
+    const blocks = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+    if (path === '/') {
+      if (blocks.length !== 1) problems.push(`/: want exactly 1 JSON-LD block, found ${blocks.length}`);
+      else {
+        let data;
+        try {
+          data = JSON.parse(blocks[0][1]);
+        } catch {
+          problems.push('/: the JSON-LD block is not valid JSON');
+        }
+        if (data) {
+          const keys = Object.keys(data).filter((k) => !k.startsWith('@')).sort().join(',');
+          if (data['@type'] !== 'Organization' || keys !== 'description,name,url') problems.push(`/: JSON-LD must be an Organization with only name, url and description (found ${data['@type']}: ${keys})`);
+          if (/nonprofit|non-profit|501|tax|charit|deductible/i.test(JSON.stringify(data))) problems.push('/: the JSON-LD makes a nonprofit or tax-status claim');
+          if (data.url !== `${SITE_URL}/`) problems.push(`/: JSON-LD url is ${data.url}, want ${SITE_URL}/`);
+        }
+      }
+    } else if (blocks.length) problems.push(`${path}: unexpected JSON-LD`);
+  }
+  const staticDir = new URL('../../.vercel/output/static/', import.meta.url);
+  const read = (f) => {
+    try {
+      return readFileSync(new URL(f, staticDir), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  const idx = read('sitemap-index.xml');
+  const urls = read('sitemap-0.xml');
+  if (!idx || !urls) problems.push('sitemap-index.xml or sitemap-0.xml is missing');
+  else {
+    if (!urls.includes(`<loc>${SITE_URL}/</loc>`)) problems.push('sitemap-0.xml does not list the home page at SITE_URL');
+    if (/404/.test(urls)) problems.push('sitemap-0.xml lists the 404 page');
+  }
+  const robots = read('robots.txt');
+  if (!robots || !robots.includes(`Sitemap: ${SITE_URL}/sitemap-index.xml`)) problems.push('robots.txt is missing or does not point at the sitemap under SITE_URL');
+  const sec = read('.well-known/security.txt');
+  if (!sec || !sec.includes(`Canonical: ${SITE_URL}/.well-known/security.txt`)) problems.push('security.txt is missing or its Canonical is not under SITE_URL');
+}
+
 mkdirSync(REPORT_DIR, { recursive: true });
 writeFileSync(REPORT_DIR + 'placeholders.json', JSON.stringify(inventory, null, 2));
 

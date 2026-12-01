@@ -71,22 +71,27 @@ if (!ready) {
 const browserEnv = { ...process.env, GATE_SERVE_ID: SERVE_ID };
 try {
   run('browser: axe, layout, touch, CLS, no-JS, keyboard, theme, 404, single-page checks', node, ['scripts/gate/browser.mjs', BASE], browserEnv);
+  run('responsive: 320 to 1440 px, overflow, table, targets, anchors, structure, text spacing, zoom, screenshots', node, ['scripts/gate/responsive.mjs', BASE], browserEnv);
   run('security: headers on every response, CSP enforced in the browser with 0 violations', node, ['scripts/gate/security.mjs', BASE], browserEnv);
   if (serverExit !== null) {
     steps.push({ name: 'gate server stayed up', ok: false });
     console.error(`gate server exited early (code ${serverExit})`);
   }
-  if (!skipLh) run(`lighthouse (${process.env.LH_PRESET === 'desktop' ? 'desktop' : 'mobile'}, median of 3)`, node, ['scripts/gate/lighthouse.mjs', BASE, '3']);
+  if (!skipLh) {
+    // LH_PRESET=both (CI) runs mobile and desktop; otherwise just the one named (default mobile).
+    const presets = process.env.LH_PRESET === 'both' ? ['mobile', 'desktop'] : [process.env.LH_PRESET === 'desktop' ? 'desktop' : 'mobile'];
+    for (const preset of presets) run(`lighthouse (${preset}, median of 3)`, node, ['scripts/gate/lighthouse.mjs', BASE, '3'], { ...process.env, LH_PRESET: preset });
+  }
 } finally {
   server.kill();
 }
 
 const read = (f) => (existsSync(REPORT_DIR + f) ? JSON.parse(readFileSync(REPORT_DIR + f, 'utf8')) : null);
-const lh = read('lighthouse.json');
+const lhs = ['mobile', 'desktop'].map((p) => read(`lighthouse-${p}.json`)).filter(Boolean);
 const br = read('browser.json');
 const ph = read('placeholders.json') || [];
 const lines = ['## Gate results', '', '| Check | Result |', '|---|---|', ...steps.map((s) => `| ${s.name} | ${s.ok ? 'pass' : '**FAIL**'} |`), ''];
-if (lh) {
+for (const lh of lhs) {
   lines.push(`### Lighthouse (${lh.preset === 'desktop' ? 'desktop' : 'mobile'}, median of 3, local production build)`, '', '| Page | Perf | A11y | Best pr. | SEO | LCP | CLS | TBT |', '|---|---|---|---|---|---|---|---|');
   for (const [p, r] of Object.entries(lh.results)) {
     const m = r.median;

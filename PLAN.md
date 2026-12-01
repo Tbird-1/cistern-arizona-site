@@ -6,9 +6,9 @@
 
 **Superseded:** the earlier 8-stage, multi-page plan. Future stages must not bring back routes, sub-pages, a map or page transitions.
 
-## 1. Where things stand (updated 2026-12-01, end of session)
+## 1. Where things stand (updated 2026-12-01, end of the autonomous run)
 
-**Start here next session:** branch `stage/05-launch`, made from `main` (`5b7107c`). Stages 1–4 are merged and live at https://cistern-arizona-site.vercel.app. Stage 5 (launch, §7) waits on the owner's answers below.
+**Start here next session:** Stages 1–6 are merged and live at https://cistern-arizona-site.vercel.app. What's left is the owner's list in §11 (follow the **launch order** at the top of it), then `npm run prelaunch`, then go live. Stage 5 (§7) is what remains of launch: no code is waiting on anyone but the owner.
 
 **Done:**
 - **Stage 1** (foundation): PR #1.
@@ -33,9 +33,17 @@
   - **last run on PR #4:** everything green; Lighthouse desktop 100/100/100/100 on `/`
 - **Secret scan of the full history** (54 commits, every branch): nothing found. **`npm audit`:** 0 vulnerabilities.
 
+**Stage 5, Part A (PR #5) and Stage 6 (QA, PR #6), done in the autonomous run (§12, §13):**
+- the Index calculation in one function with tests and `npm run data:check`; the $500 minimum on the page
+- the waitlist behind an email-provider interface (Buttondown built); `EMAIL_PROVIDER` / `EMAIL_API_KEY`
+- one `SITE_URL` in `src/config/site.ts`; `npm run prelaunch`
+- a claims review, with unproven statements reworded as commitments
+- responsive, accessibility, performance and share/search checks; the browser gate (axe, links, responsive, Lighthouse mobile and desktop) is **blocking in CI**; the placeholder check stays warning-only
+- type-checking and linting for `.astro` and TypeScript files
+
 **Not done or limited, by decision or tooling:**
 - **No rate limiting in code** (owner decision 2026-12-01). The owner adds a Vercel Firewall rule (§11).
-- **Lint covers JavaScript only, and typecheck covers `.ts` files only.** `typescript-eslint` and `@astrojs/check` don't support TypeScript 7 yet. When they do, add them to `npm run lint` and `npm run typecheck`. Dependabot will offer the updates.
+- **Two TypeScript versions, on purpose.** `typescript` is 6.0.3 because `@astrojs/check` and `typescript-eslint` don't support 7 yet; the project's own `tsc` is TypeScript 7, installed as `typescript7`. When those tools support 7, make `typescript` 7 again and drop `typescript7`. `tar` is overridden to `^8.0.4` (an advisory in the Vercel adapter's dependency tree); drop that override once the adapter updates.
 - **Branch previews can't be tested by Claude** (Vercel login). Merges rely on the Vercel check, CI, the local gate, and a production check right after.
 
 **Open questions for the owner** (no values requested in chat; fill them in `src/config/site.ts` or Vercel):
@@ -53,7 +61,7 @@
 4. **Data year** for the Index source note.
 5. **Domain**, which sets `SITE_URL`.
 6. **Copy review:** Stage 3 changed some wording. The full old → new list is in PR #3. Two titles to confirm or revert: "Open records" (was "Every dollar shown") and "Be among the first to give" (was "Be first to give.").
-7. **Lint coverage:** keep TypeScript 7, accepting lint on JavaScript only for now, or approve `typescript@6` for the lint tools only? The recommendation is to wait for typescript-eslint's TypeScript 7 support.
+7. ~~**Lint coverage.**~~ Resolved in Stage 6: `typescript` is pinned to 6.0.3 for the tools and `typescript7` keeps TypeScript 7 for `tsc` (see "Not done or limited"). Nothing to decide unless you'd rather not carry two versions.
 8. **Raw Index inputs.** To recompute the Index from scratch (not just apply the minimum to the recorded amounts), the build needs each county's four measures (poverty, child poverty, persistent poverty, rural) and the weights behind the 90% share. They aren't in `data/index-v0.1.json`, and the site doesn't invent them. Until they're supplied, the page uses the recorded pre-minimum amounts.
 
 ## 2. Owner decisions in force
@@ -278,8 +286,8 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 ## 8. Dependencies
 
 - **For the site:** Astro, the Vercel adapter, the sitemap integration, Fontsource and TypeScript 7.
-- **For the gate and CI:** Playwright, axe-core, Lighthouse, ESLint and `@eslint/js`.
-- **Approved but not installed** (D13): typescript-eslint, eslint-plugin-astro and @astrojs/check (they don't support TypeScript 7 yet); prettier and prettier-plugin-astro (dropped from CI by the owner's narrowed scope); html-validate. linkinator was tried and removed because of audit advisories; `scripts/gate/links.mjs` replaces it.
+- **For the gate and CI:** Playwright, axe-core, Lighthouse, ESLint, `@eslint/js`, `typescript-eslint`, `eslint-plugin-astro`, `@astrojs/check`.
+- **Approved but not installed** (D13): prettier and prettier-plugin-astro (dropped from CI by the owner's narrowed scope); html-validate. linkinator was tried and removed because of audit advisories; `scripts/gate/links.mjs` replaces it.
 
 ## 9. Risks
 
@@ -305,9 +313,25 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
 
 ## 11. Settings only the owner can change
 
+### Launch order
+
+Do these in this order. Each step is described in the numbered list below.
+
+1. **Email account and key** (item 7): create the Buttondown account and its four tags; add `EMAIL_PROVIDER` and `EMAIL_API_KEY` in Vercel. Never paste the key into chat.
+2. **Domain** (item 10): add it in Vercel and make `www` and the bare domain redirect to one of them.
+3. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain), `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`. Commit and merge as a normal pull request (CI must pass).
+4. **Settings** (items 1–6, 8): branch protection with the required checks, secret scanning, Dependabot alerts, private vulnerability reporting, Actions permissions, and the Firewall rate limit.
+5. **Redeploy** (Deployments → latest → ⋯ → Redeploy) so the page drops its "Signups aren't open yet" notice.
+6. **Run `npm run prelaunch`.** It must print "nothing left to settle". Optionally run the gate with `PLACEHOLDERS_STRICT=1 npm run gate`.
+7. **Go live:** check the production page and headers, submit a test signup with an address you own, and click the confirmation email.
+
+If you'd rather Claude does steps 3, 6 and 7, say so once the owner steps above are done: it needs the values (contact email, retention period, data year, domain) but never the key.
+
+
 1. **Branch protection on `main`:** GitHub → repo → Settings → Rules → Rulesets → New ruleset → New branch ruleset.
    - Target: the default branch.
    - Turn on: "Require a pull request before merging", "Require status checks to pass" (add **`checks`**, the CI job, and **Vercel**), and "Block force pushes".
+   - Since Stage 6 the **`checks`** job includes the browser gate (axe, links, responsive layout, Lighthouse mobile and desktop at 95 or more), so requiring it protects all of that.
    - Claude merges only after checks pass, so a required review would block Claude's merges unless you add yourself as a bypass actor.
 2. **Secret scanning and push protection:** GitHub → repo → Settings → Advanced Security → Secret Protection → Enable, then Push protection → Enable.
 3. **Dependabot alerts and security updates:** GitHub → repo → Settings → Advanced Security → Dependabot alerts → Enable, and Dependabot security updates → Enable. Version updates are already configured in `.github/dependabot.yml`.
@@ -336,15 +360,15 @@ Resume from the first unchecked item. Part A is PR on `stage/05-launch`; Part B 
 - [x] A3. Waitlist ready for the key: provider interface, Buttondown adapter, `EMAIL_PROVIDER` / `EMAIL_API_KEY`, mocked tests, page states
 - [x] A4. Launch switches: one `SITE_URL` in `site.ts`; `npm run prelaunch`
 - [x] A5. Claims review: table in the PR; unproven claims reworded as commitments
-- [ ] A6. Part A PR merged (checks green, preview loads), production checked
+- [x] A6. Part A PR merged (checks green, preview loads), production checked
 
 **Part B (quality, PR on `stage/06-qa`)**
-- [ ] B1. Responsive QA (320 / 375 / 768 / 1024 / 1440, light and dark)
-- [ ] B2. Accessibility (keyboard, focus, zoom, text spacing, contrast, axe zero)
-- [ ] B3. Performance (Lighthouse desktop and mobile ≥ 95; blocking in CI after two clean runs)
-- [ ] B4. Share and search basics (Open Graph, Twitter, one Organization JSON-LD, sitemap, robots, 404)
-- [ ] B5. `.astro` type-check and lint (timeboxed, two tries)
-- [ ] B6. Finish: PLAN.md refreshed (§11 click paths and launch order), merge, production check
+- [x] B1. Responsive QA (320 / 375 / 768 / 1024 / 1440, light and dark)
+- [x] B2. Accessibility (keyboard, focus, zoom, text spacing, contrast, axe zero)
+- [x] B3. Performance (Lighthouse desktop and mobile ≥ 95; blocking in CI after two clean runs)
+- [x] B4. Share and search basics (Open Graph, Twitter, one Organization JSON-LD, sitemap, robots, 404)
+- [x] B5. `.astro` type-check and lint (timeboxed, two tries)
+- [x] B6. Finish: PLAN.md refreshed (§11 click paths and launch order), merge, production check
 
 ## 13. Decisions made while I was away
 
@@ -359,4 +383,16 @@ Resume from the first unchecked item. Part A is PR on `stage/05-launch`; Part B 
 
 ## 14. Blocked
 
-(none yet)
+None. Nothing was blocked; two small things were left alone by choice (see decisions 12 and 13).
+
+(Part B, Stage 6)
+
+7. **Browser gate is blocking in CI** after two clean full runs in a row (axe 0 violations in light and dark, links, responsive, keyboard, security headers, Lighthouse mobile and desktop at 100/100/100/100 on `/`). The placeholder check stays warning-only. CI now runs Lighthouse for both presets (`LH_PRESET=both`).
+8. **Two TypeScript versions.** `typescript` 6.0.3 for `@astrojs/check`, `typescript-eslint` and `eslint-plugin-astro`; `typescript7` (alias of 7.x) for the project's own `tsc`. First attempt (npm overrides of the tools' peer) failed on a peer conflict; the second (invert it) worked.
+9. **`tar` override** (`^8.0.4`): a new advisory (GHSA-25mm-r35j-6hgm) hit the Vercel adapter's dependency tree on 2026-12-01. The build and the function bundle still work. `npm audit`: 0 vulnerabilities.
+10. **County table label.** The test-run label is now a visible paragraph above the scrolling box, and the table is named by it (`aria-labelledby`), instead of a `<caption>`: inside the scrolling box it was cut off on phones. The scrolling box is now a labelled, keyboard-focusable region. The gate's check was updated to match.
+11. **Anchors and focus.** `scroll-padding-top` on `html` replaced the per-element `scroll-margin-top`, so keyboard focus also lands below the sticky header. Tablet widths show the four steps and four promises as 2×2 instead of 3 + 1. The phone menu's current section also gets an underline (not color alone).
+12. **Left alone (nit):** the native select's chevron sits close to the field's right edge. Changing it means a custom chevron, which needs a wrapper element or a hard-coded color; not worth it for a nit.
+13. **Left alone:** until `CONTACT_EMAIL` is filled in, `/.well-known/security.txt` has only a commented-out Contact line (RFC 9116 wants one). `npm run prelaunch` lists it, and it's filled by one line in `site.ts`.
+14. **Structured data:** one Organization block on `/` with name, URL and description only. Its description avoids "nonprofit" so it can't read as a status claim; the gate checks that. The meta description was cut to 160 characters or fewer.
+

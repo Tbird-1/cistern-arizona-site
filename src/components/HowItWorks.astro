@@ -82,6 +82,14 @@ const STEPS = [
     margin: var(--space-1) 0;
     font-size: var(--step-2);
     font-weight: 700;
+    line-height: 1.25;
+  }
+
+  /* Two by two on tablets, so the fourth step isn't left alone in a second row. */
+  @media (min-width: 600px) and (max-width: 1023px) {
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .step p {

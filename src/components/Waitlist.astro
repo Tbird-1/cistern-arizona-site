@@ -375,7 +375,7 @@ const live = isWaitlistLive(process.env);
       submit.setAttribute('aria-busy', 'true');
       submit.disabled = true;
       label.textContent = 'Joining…';
-      let outcome: Outcome = 'error';
+      let outcome: Outcome;
       try {
         const res = await fetch(form.action, {
           method: 'POST',
