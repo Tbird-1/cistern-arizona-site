@@ -9,7 +9,7 @@
  * and reuses the same three messages.
  * Nothing is stored and nothing leaves the site until the owner adds a provider key.
  */
-import { MESSAGES, ROLES, isWaitlistLive } from '../lib/waitlist';
+import { ROLES, isWaitlistLive } from '../lib/waitlist';
 
 // Decided at build time from Vercel's environment variables; only this boolean is used.
 const live = isWaitlistLive(process.env);
@@ -90,10 +90,6 @@ const live = isWaitlistLive(process.env);
     </div>
   </div>
 </section>
-
-<script define:vars={{ MESSAGES }} is:inline>
-  window.__waitlistMessages = MESSAGES;
-</script>
 
 <style>
   .waitlist {
@@ -323,8 +319,11 @@ const live = isWaitlistLive(process.env);
 </style>
 
 <script>
+  // Bundled into this external script at build time (only the messages object is
+  // included), so the page needs no inline script for them.
+  import { MESSAGES as M } from '../lib/waitlist';
+
   type Outcome = 'joined' | 'invalid' | 'offline' | 'error';
-  const M = (window as unknown as { __waitlistMessages: Record<string, string> }).__waitlistMessages;
   const card = document.querySelector<HTMLElement>('[data-waitlist]');
   const form = document.querySelector<HTMLFormElement>('[data-waitlist-form]');
 
