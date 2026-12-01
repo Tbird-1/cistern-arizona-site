@@ -21,21 +21,23 @@ const links = [
       <Logo size={32} />
       <span class="wordmark">Cistern Arizona</span>
     </a>
-    <nav class="main-nav" aria-label="Main">
-      <ul role="list">
-        {
-          links.map((l) => (
-            <li>
-              <a class="nav-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>
-                {l.label}
-              </a>
-            </li>
-          ))
-        }
-        <li><a class="btn btn-primary" href="/#waitlist">Join the waitlist</a></li>
-      </ul>
-    </nav>
-    <ThemeToggle />
+    <div class="header-actions">
+      <nav class="main-nav" aria-label="Main">
+        <ul role="list">
+          {
+            links.map((l) => (
+              <li>
+                <a class="nav-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+          <li><a class="btn btn-primary" href="/#waitlist">Join the waitlist</a></li>
+        </ul>
+      </nav>
+      <ThemeToggle />
+    </div>
   </div>
 </header>
 
@@ -74,6 +76,15 @@ const links = [
     letter-spacing: -0.01em;
   }
 
+  /* Nav and theme toggle wrap as one unit, so the toggle can never be orphaned
+     on a row of its own (it was, between 703 and 762 px). */
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
   .main-nav ul {
     display: flex;
     flex-wrap: wrap;
@@ -102,9 +113,33 @@ const links = [
     background-size: 100% 2px;
   }
 
+  /* Forced colors drop background images, so the underline needs a real decoration. */
+  @media (forced-colors: active) {
+    .nav-link:hover,
+    .nav-link:focus-visible,
+    .nav-link[aria-current='page'] {
+      text-decoration: underline 2px;
+      text-underline-offset: 8px;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .nav-link {
       transition: background-size var(--dur-slow) var(--ease-out);
+    }
+  }
+
+  /* Below the width where brand, nav and toggle fit on one row: brand and toggle
+     share the top row and the nav takes a full row beneath (Stage 3 adds the phone
+     menu below 600 px). Avoids orphaning the brand or the toggle on a row alone. */
+  @media (max-width: 819px) {
+    .header-actions {
+      display: contents;
+    }
+
+    .main-nav {
+      order: 3;
+      width: 100%;
     }
   }
 
@@ -122,9 +157,5 @@ const links = [
       height: 28px;
     }
 
-    .main-nav {
-      order: 3;
-      width: 100%;
-    }
   }
 </style>

@@ -167,6 +167,13 @@ a:hover {
   padding: 14.5px 24px; /* 1.5px border keeps it the same height as primary */
 }
 
+/* Forced colors remove fills; keep a visible button boundary. */
+@media (forced-colors: active) {
+  .btn {
+    border: 2px solid ButtonText;
+  }
+}
+
 @media (hover: hover) {
   .btn-primary:hover {
     background: var(--primary-hover);

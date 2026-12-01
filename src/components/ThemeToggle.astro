@@ -37,6 +37,12 @@
     display: inline-flex;
   }
 
+  @media (forced-colors: active) {
+    .theme-toggle {
+      border-color: ButtonText;
+    }
+  }
+
   .theme-toggle:hover {
     background: var(--tint);
   }
@@ -68,7 +74,7 @@
   }
 
   function setTheme(theme: 'light' | 'dark') {
-    root.dataset.theme = theme;
+    (window as unknown as { __applyTheme: (t: string) => void }).__applyTheme(theme);
     try {
       localStorage.setItem('theme', theme);
     } catch {
