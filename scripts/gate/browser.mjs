@@ -170,6 +170,71 @@ for (const { path } of pages) {
     await ctx.close();
   }
 
+  // Line length (CLAUDE.md: body text around 60–70 characters per line). With every
+  // <details> open, count the characters on each rendered line of each paragraph.
+  // No line may pass 72; at 1440 a paragraph capped by the measure that wraps to 3+
+  // lines at the full measure must reach 55, so the measure can't be set too narrow either.
+  // Also D11 "one text at every width": no paragraph, heading or list item in main
+  // or the footer may be shown at one width and hidden at another.
+  {
+    const { ctx, page } = await newPage({ width: 1440, reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    const shown = {};
+    report.pages[path].lineLength = {};
+    for (const w of [390, 600, 800, 1024, 1440]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      const r = await page.evaluate(() => {
+        for (const d of document.querySelectorAll('details')) d.open = true;
+        const range = document.createRange();
+        const long = [];
+        const narrow = [];
+        let widest = 0;
+        for (const el of document.querySelectorAll('main p, footer p')) {
+          if (!el.checkVisibility()) continue;
+          const lines = new Map();
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n; (n = walk.nextNode()); ) {
+            for (let i = 0; i < n.length; i++) {
+              range.setStart(n, i);
+              range.setEnd(n, i + 1);
+              const rc = range.getClientRects()[0];
+              if (!rc || (rc.width === 0 && /\s/.test(n.data[i]))) continue;
+              const k = Math.round(rc.top);
+              lines.set(k, (lines.get(k) || '') + n.data[i]);
+            }
+          }
+          const lens = [...lines.values()].map((s) => s.replace(/\s+/g, ' ').trim().length);
+          if (!lens.length) continue;
+          const max = Math.max(...lens);
+          widest = Math.max(widest, max);
+          const label = `"${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}…"`;
+          if (max > 72) long.push(`${label} ${max} chars`);
+          // Only where the measure is what limits the width (not a narrow card or column).
+          const capped = [el, el.parentElement].find((e) => getComputedStyle(e).maxWidth !== 'none');
+          const atMeasure = capped && capped.getBoundingClientRect().width >= parseFloat(getComputedStyle(capped).maxWidth) - 1;
+          if (innerWidth >= 1440 && lens.length >= 3 && atMeasure && max < 55) {
+            narrow.push(`${label} ${max} chars`);
+          }
+        }
+        const visible = [...document.querySelectorAll('main p, main li, main h2, main h3, main figcaption, footer p')]
+          .filter((el) => !el.closest('[hidden], dialog') && el.checkVisibility())
+          .map((el) => el.textContent.trim().replace(/\s+/g, ' '));
+        return { long, narrow, widest, visible };
+      });
+      report.pages[path].lineLength[w] = { widest: r.widest, long: r.long, narrow: r.narrow };
+      for (const l of r.long) fail(`${path} ${w}: line longer than 72 characters: ${l}`);
+      for (const l of r.narrow) fail(`${path} ${w}: measure too narrow, longest line only ${l}`);
+      shown[w] = new Set(r.visible);
+    }
+    const all = new Set(Object.values(shown).flatMap((s) => [...s]));
+    for (const t of all) {
+      const missing = Object.keys(shown).filter((w) => !shown[w].has(t));
+      if (missing.length) fail(`${path}: text hidden at ${missing.join(', ')} px but shown at other widths (D11): "${t.slice(0, 50)}"`);
+    }
+    await ctx.close();
+  }
+
   // JavaScript off: content, footer notice and nav must render; JS-only controls must be hidden.
   {
     const { ctx, page } = await newPage({ width: 390, js: false });
