@@ -8,7 +8,8 @@
  * - JavaScript off: the form POSTs urlencoded data and gets a 303 to a fragment
  *   (#joined, #waitlist-error, #waitlist-offline) that CSS :target reveals.
  * - JavaScript on: the page sends JSON with Accept: application/json and gets JSON.
- * - The key is read from the environment only. It is never logged or returned.
+ * - The email service sits behind the EmailProvider interface (email-provider.ts), chosen by the
+ *   EMAIL_PROVIDER variable. The key is read from EMAIL_API_KEY only. It is never logged or returned.
  *
  * Checks, in order (each answers with a generic message, never with request details):
  *  1. POST only: anything else is 405 with Allow: POST.
@@ -23,15 +24,17 @@
  * Logging: one line per request with the outcome and status code only. Emails, names,
  * ZIP codes, roles, IP addresses and the key are never logged.
  *
- * Double opt-in (Buttondown): a subscriber created through the API is "unactivated"
- * and gets Buttondown's confirmation email; they become "regular" only after clicking
- * its link. Buttondown can't switch this off newsletter-wide; only sending
- * `type: "regular"` per subscriber skips it, so this code never sends a `type`. The
- * success message therefore asks people to check their email rather than saying they
- * are subscribed. What the owner must set up is in PLAN.md (open questions, email provider).
+ * Double opt-in: every adapter must make the person confirm by email (see email-provider.ts;
+ * for Buttondown, never sending `type`). The success message therefore asks people to check
+ * their email rather than saying they are subscribed. What the owner must set up is in
+ * README.md and PLAN.md (open questions, email provider).
  */
 
-export const ROLES = ['Donor', 'Nonprofit', 'Volunteer', 'Partner or funder'] as const;
+import { ROLES, resolveProvider } from './email-provider.ts';
+import type { FetchLike, WaitlistEntry } from './email-provider.ts';
+
+export { ROLES };
+export type { WaitlistEntry };
 
 /** The only fields the form sends. "website" is the honeypot. */
 export const ALLOWED_FIELDS = ['name', 'email', 'zip', 'role', 'website'] as const;
@@ -42,21 +45,16 @@ export const MAX_BODY = 10_000;
 /** How long the provider call may take before the visitor gets the generic error. */
 export const PROVIDER_TIMEOUT_MS = 8000;
 
-export interface WaitlistEntry {
-  name: string;
-  email: string;
-  zip: string;
-  role: string;
-}
-
 export type FieldErrors = Partial<Record<'name' | 'email' | 'zip' | 'role', string>>;
 
 export type Outcome = 'joined' | 'invalid' | 'offline' | 'error';
 
 export interface WaitlistEnv {
-  WAITLIST_PROVIDER?: string;
-  WAITLIST_API_KEY?: string;
-  /** The site's public URL (set by the owner once the domain exists). */
+  /** Which email service to use, e.g. "buttondown". Empty means signups aren't open. */
+  EMAIL_PROVIDER?: string;
+  /** The email service's API key. Secret: set only in Vercel. */
+  EMAIL_API_KEY?: string;
+  /** The site's public URL, passed in from SITE_URL in src/config/site.ts. */
   SITE_URL?: string;
   /** Vercel system environment variables. VERCEL is "1" on Vercel. */
   VERCEL?: string;
@@ -84,11 +82,6 @@ export interface WaitlistResponse {
   body: string;
 }
 
-type FetchLike = (
-  url: string,
-  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
-) => Promise<{ status: number; text(): Promise<string> }>;
-
 export interface HandlerOptions {
   /** The provider call. Defaults to the global fetch; tests pass a fake. */
   fetch?: FetchLike;
@@ -103,8 +96,7 @@ export interface HandlerOptions {
  * after the owner adds the key in Vercel. Only the boolean reaches the page, never the key.
  */
 export function isWaitlistLive(env: WaitlistEnv): boolean {
-  const provider = (env.WAITLIST_PROVIDER || '').trim().toLowerCase();
-  return provider === 'buttondown' && (env.WAITLIST_API_KEY || '').trim() !== '';
+  return resolveProvider(env) !== null;
 }
 
 /** Messages shown under fields. Shared with the browser script so both paths say the same thing. */
@@ -249,27 +241,6 @@ function parseBody(type: 'json' | 'form', body: string): Record<string, string> 
   return out;
 }
 
-// ---- Provider ----
-
-/** Sends one subscriber to Buttondown. Only called when the owner has configured a key. */
-async function sendToButtondown(entry: WaitlistEntry, apiKey: string, fetchImpl: FetchLike, timeoutMs: number): Promise<'joined' | 'error'> {
-  const res = await fetchImpl('https://api.buttondown.com/v1/subscribers', {
-    method: 'POST',
-    headers: { Authorization: `Token ${apiKey}`, 'Content-Type': 'application/json' },
-    // No `type` on purpose: Buttondown then sends its confirmation email (double opt-in).
-    body: JSON.stringify({
-      email_address: entry.email,
-      tags: [entry.role],
-      metadata: { name: entry.name, zip: entry.zip, role: entry.role, source: 'website waitlist' },
-    }),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (res.status >= 200 && res.status < 300) return 'joined';
-  // Already subscribed: treat as success, and don't reveal whether an address is on the list.
-  if (res.status === 400 && /already/i.test(await res.text())) return 'joined';
-  return 'error';
-}
-
 // ---- Responses ----
 
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -327,12 +298,14 @@ async function decide(req: WaitlistRequest, env: WaitlistEnv, opts: HandlerOptio
   const { entry, errors } = validate(input);
   if (Object.keys(errors).length) return respond('invalid', wantsJson, errors);
 
-  if (!isWaitlistLive(env)) return respond('offline', wantsJson);
-  const key = (env.WAITLIST_API_KEY || '').trim();
+  const chosen = resolveProvider(env);
+  if (!chosen) return respond('offline', wantsJson);
 
   try {
     const fetchImpl = opts.fetch || (fetch as unknown as FetchLike);
-    return respond(await sendToButtondown(entry, key, fetchImpl, opts.timeoutMs ?? PROVIDER_TIMEOUT_MS), wantsJson);
+    const result = await chosen.provider.subscribe(entry, chosen.apiKey, fetchImpl, opts.timeoutMs ?? PROVIDER_TIMEOUT_MS);
+    // 'duplicate' looks the same as a new signup, so the form can't reveal who is subscribed.
+    return respond(result === 'error' ? 'error' : 'joined', wantsJson);
   } catch {
     // Network failure or timeout. The error itself is not passed on or logged.
     return respond('error', wantsJson);

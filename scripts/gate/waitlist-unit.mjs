@@ -15,7 +15,7 @@ import {
 const F = 'application/x-www-form-urlencoded';
 const J = 'application/json';
 const SECRET = 'unit-test-key-7f3a'; // gate-secrets: fake-value
-const KEY = { WAITLIST_PROVIDER: 'buttondown', WAITLIST_API_KEY: SECRET };
+const KEY = { EMAIL_PROVIDER: 'buttondown', EMAIL_API_KEY: SECRET };
 const LOCAL = 'http://localhost:4321';
 // Distinctive personal data, so any trace of it in console output is easy to spot.
 const PII = { name: 'Zelda Quokka', email: 'pii.person@example.com', zip: '85999' };
@@ -199,8 +199,8 @@ expect('origin denied, no JS: plain 403, no redirect', await send({ type: F, acc
 // ---- 8. Offline (no key) ----
 expect('no key, no JS: offline', await send({ type: F, accept: 'text/html', body: ok }), 303, '/#waitlist-offline');
 expect('no key, JSON: offline', await send({ body: ok }), 503, OFFLINE);
-expect('provider without key: offline', await send({ body: ok, env: { WAITLIST_PROVIDER: 'buttondown' } }), 503, OFFLINE);
-expect('key without supported provider: offline', await send({ body: ok, env: { WAITLIST_PROVIDER: 'mailchimp', WAITLIST_API_KEY: SECRET } }), 503, OFFLINE);
+expect('provider without key: offline', await send({ body: ok, env: { EMAIL_PROVIDER: 'buttondown' } }), 503, OFFLINE);
+expect('key without supported provider: offline', await send({ body: ok, env: { EMAIL_PROVIDER: 'mailchimp', EMAIL_API_KEY: SECRET } }), 503, OFFLINE);
 
 // ---- 9. Provider ----
 {
@@ -216,11 +216,29 @@ expect('key without supported provider: offline', await send({ body: ok, env: { 
   count++;
 }
 expect('already subscribed counts as joined', await send({ type: F, accept: '', body: ok, env: KEY, fetch: provider(400, 'already subscribed') }), 303, '/#joined');
+expect('already subscribed (409 exists) counts as joined', await send({ body: ok, env: KEY, fetch: provider(409, 'email exists') }), 200, JOINED);
+expect('duplicate looks the same as a new signup', await send({ body: ok, env: KEY, fetch: provider(400, 'This email address is already subscribed') }), 200, JOINED);
+expect('provider rate limit (429) is an error', await send({ body: ok, env: KEY, fetch: provider(429, 'throttled') }), 502, ERR);
+expect('provider down (503) is an error', await send({ body: ok, env: KEY, fetch: provider(503, 'unavailable') }), 502, ERR);
+expect('provider name is case-insensitive', await send({ body: ok, env: { EMAIL_PROVIDER: ' Buttondown ', EMAIL_API_KEY: SECRET }, fetch: provider(201) }), 200, JOINED);
 expect('other 400 is an error', await send({ body: ok, env: KEY, fetch: provider(400, 'invalid email') }), 502, ERR);
 expect('provider 403 is an error', await send({ body: ok, env: KEY, fetch: provider(403, 'feature_disabled') }), 502, ERR);
 expect('provider fails', await send({ body: ok, env: KEY, fetch: provider(500) }), 502, ERR);
 expect('provider fails, no JS', await send({ type: F, accept: '', body: ok, env: KEY, fetch: provider(500) }), 303, '/#waitlist-error');
 expect('network error naming the key: generic error', await send({ body: ok, env: KEY, fetch: async () => { throw new Error(`connect failed for Token ${SECRET} ${PII.email}`); } }), 502, ERR);
+
+// ---- 9b. Provider interface ----
+{
+  const { resolveProvider, PROVIDERS } = await import('../../src/lib/email-provider.ts');
+  if (resolveProvider({}) !== null) fail('no variables: must resolve to nothing');
+  if (resolveProvider({ EMAIL_PROVIDER: 'buttondown' }) !== null) fail('a provider without a key must resolve to nothing');
+  if (resolveProvider({ EMAIL_API_KEY: SECRET }) !== null) fail('a key without a provider must resolve to nothing');
+  if (resolveProvider({ EMAIL_PROVIDER: 'nope', EMAIL_API_KEY: SECRET }) !== null) fail('an unknown provider must resolve to nothing');
+  if (resolveProvider({ EMAIL_PROVIDER: 'toString', EMAIL_API_KEY: SECRET }) !== null) fail('an inherited property name must not resolve to a provider');
+  if (resolveProvider({ EMAIL_PROVIDER: 'buttondown', EMAIL_API_KEY: ` ${SECRET} ` })?.apiKey !== SECRET) fail('the key is trimmed');
+  for (const [id, p] of Object.entries(PROVIDERS)) if (p.id !== id || typeof p.subscribe !== 'function' || !p.label) fail(`provider ${id} does not match the EmailProvider shape`);
+  count++;
+}
 
 // ---- 10. Timeout ----
 if (PROVIDER_TIMEOUT_MS < 5000 || PROVIDER_TIMEOUT_MS > 10000) fail(`PROVIDER_TIMEOUT_MS is ${PROVIDER_TIMEOUT_MS}; keep it around 8 s`);

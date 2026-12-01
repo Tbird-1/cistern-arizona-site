@@ -40,7 +40,7 @@
 
 **Open questions for the owner** (no values requested in chat; fill them in `src/config/site.ts` or Vercel):
 1. **Email provider:** Buttondown or Mailchimp? It's undecided as of 2026-11-30.
-   - Only Buttondown is wired in `src/lib/waitlist.ts`. Mailchimp would need a small change: a new provider branch, plus the audience ID as an environment variable.
+   - Only Buttondown is built (`src/lib/email-provider.ts`). Mailchimp would need a new `EmailProvider` object, plus the audience ID as an environment variable.
    - Until a provider and its key are set in Vercel and the site is **redeployed**, the form shows "Signups aren't open yet".
    - **Double opt-in (Stage 4):** every signup must be confirmed by email before it counts.
      - **Buttondown:** this is already its default. A subscriber created through the API starts as "unactivated" and gets Buttondown's confirmation email, and becomes "regular" only after clicking the link. It can't be switched off newsletter-wide; only an API call that sends `type: "regular"` skips it, and `src/lib/waitlist.ts` never sends a `type` (the unit test checks this). The owner should: (a) leave confirmation on and review the confirmation email's wording in Buttondown's settings; (b) create the four role tags (Donor, Nonprofit, Volunteer, Partner or funder) in Buttondown first, or be on a plan with tags, because Buttondown refuses API calls that would create a new tag on plans without tags (the form would then show its general error); (c) decide whether to pass the visitor's IP to Buttondown (`ip_address`), which Buttondown suggests for its spam firewall. It is **not** sent now, because the Privacy text doesn't mention it; sending it means updating that text first.
@@ -54,6 +54,7 @@
 5. **Domain**, which sets `SITE_URL`.
 6. **Copy review:** Stage 3 changed some wording. The full old → new list is in PR #3. Two titles to confirm or revert: "Open records" (was "Every dollar shown") and "Be among the first to give" (was "Be first to give.").
 7. **Lint coverage:** keep TypeScript 7, accepting lint on JavaScript only for now, or approve `typescript@6` for the lint tools only? The recommendation is to wait for typescript-eslint's TypeScript 7 support.
+8. **Raw Index inputs.** To recompute the Index from scratch (not just apply the minimum to the recorded amounts), the build needs each county's four measures (poverty, child poverty, persistent poverty, rural) and the weights behind the 90% share. They aren't in `data/index-v0.1.json`, and the site doesn't invent them. Until they're supplied, the page uses the recorded pre-minimum amounts.
 
 ## 2. Owner decisions in force
 
@@ -296,11 +297,11 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
 | Fact | Where it shows | Where to set it |
 |---|---|---|
 | `CONTACT_EMAIL` | footer (every page), `/.well-known/security.txt`, `SECURITY.md` | `src/config/site.ts` |
-| `EMAIL_PROVIDER` | Privacy section | `src/config/site.ts` |
+| `EMAIL_PROVIDER_NAME` | Privacy section | `src/config/site.ts` |
 | `RETENTION_PERIOD` | Privacy section | `src/config/site.ts` |
 | `DATA_YEAR` | Index source line | `src/config/site.ts` |
-| `SITE_URL` | canonical links, sitemap, robots.txt, security.txt, the waitlist's origin check | Vercel → Settings → Environment Variables (build and runtime) |
-| `WAITLIST_PROVIDER`, `WAITLIST_API_KEY` | turns signups on (then redeploy) | Vercel → Settings → Environment Variables |
+| `SITE_URL` | canonical links, Open Graph URLs, sitemap, robots.txt, security.txt, structured data, the waitlist's origin check | `src/config/site.ts` (one line; no longer a Vercel variable) |
+| `EMAIL_PROVIDER`, `EMAIL_API_KEY` | turns signups on (then redeploy) | Vercel → Settings → Environment Variables |
 
 ## 11. Settings only the owner can change
 
@@ -318,24 +319,23 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
    - If Request Path equals `/api/waitlist/` and Method equals POST, then Rate Limit: fixed window, 60 s, 5 requests, key IP, action Deny.
    - Save, then Publish.
 7. **Vercel environment variables:** Vercel → project → Settings → Environment Variables.
-   - Add `SITE_URL` once the domain exists.
-   - Add `WAITLIST_PROVIDER` and `WAITLIST_API_KEY` once the provider is chosen, for Production (and Preview if wanted).
+   - Add `EMAIL_PROVIDER` (`buttondown`) and `EMAIL_API_KEY` once the account exists, for Production (and Preview if wanted).
    - Then redeploy: Deployments → latest → ⋯ → Redeploy.
    - Keep Settings → Environment Variables → "Automatically expose System Environment Variables" **on**; the origin check needs it.
 8. **Vercel extras stay off:** Analytics, Speed Insights, and Settings → General → Vercel Toolbar, for preview and production.
 9. **Optional:** Vercel → Settings → Deployment Protection → "Protection Bypass for Automation". That would let Claude test previews directly; you would set it up, and never paste the secret into chat.
-10. **Domain** (when ready): Vercel → Settings → Domains → Add. Then set `SITE_URL` and redeploy.
+10. **Domain** (when ready): Vercel → Settings → Domains → Add. Then change `SITE_URL` in `src/config/site.ts` (one line) and redeploy.
 
 ## 12. Autonomous run (started 2026-12-01)
 
 Resume from the first unchecked item. Part A is PR on `stage/05-launch`; Part B is a new PR on `stage/06-qa`.
 
 **Part A (function and content)**
-- [ ] A1. The two renamed titles kept; old → new shown in the PR under "Needs owner decision"
-- [ ] A2. Index math: one data module, one calculation function, tests, `npm run data:check`, $500 minimum on the page
-- [ ] A3. Waitlist ready for the key: provider interface, Buttondown adapter, `EMAIL_PROVIDER` / `EMAIL_API_KEY`, mocked tests, page states
-- [ ] A4. Launch switches: one `SITE_URL` in `site.ts`; `npm run prelaunch`
-- [ ] A5. Claims review: table in the PR; unproven claims reworded as commitments
+- [x] A1. The two renamed titles kept; old → new shown in the PR under "Needs owner decision"
+- [x] A2. Index math: one data module, one calculation function, tests, `npm run data:check`, $500 minimum on the page
+- [x] A3. Waitlist ready for the key: provider interface, Buttondown adapter, `EMAIL_PROVIDER` / `EMAIL_API_KEY`, mocked tests, page states
+- [x] A4. Launch switches: one `SITE_URL` in `site.ts`; `npm run prelaunch`
+- [x] A5. Claims review: table in the PR; unproven claims reworded as commitments
 - [ ] A6. Part A PR merged (checks green, preview loads), production checked
 
 **Part B (quality, PR on `stage/06-qa`)**
@@ -350,7 +350,12 @@ Resume from the first unchecked item. Part A is PR on `stage/05-launch`; Part B 
 
 (Newest last.)
 
-1. **Index inputs.** The repo has each county's need score, rural flag and its grant before the minimum, but not the raw poverty measures or the weights behind the 90% share. I did not invent them. The calculation function implements the whole published method (weights, 90/10, $500 minimum, news adjustment, whole-dollar rounding), and the site's data module feeds it the recorded pre-minimum amounts. `npm run data:check` proves the output equals `data/index-v0.1.json` and the invariants hold. Supplying the raw measures is an open question (§14).
+1. **Index inputs.** The repo has each county's need score, rural flag and its grant before the minimum, but not the raw poverty measures or the weights behind the 90% share. I did not invent them. The calculation function implements the whole published method (weights, 90/10, $500 minimum, news adjustment, whole-dollar rounding), and the site's data module feeds it the recorded pre-minimum amounts. `npm run data:check` proves the output equals `data/index-v0.1.json` and the invariants hold. Supplying the raw measures is open question 8 in §1.
+2. **Rounding.** Nearest dollar per county; any leftover dollar goes to the largest county. This reproduces the recorded test run exactly (largest-remainder rounding moved Maricopa and Pima by $1 each against the record).
+3. **`SITE_URL`** moved from a Vercel variable into `src/config/site.ts` (one line, as asked). Default stays the fake `https://cistern-arizona.example`, so `npm run prelaunch` flags it.
+4. **Env var names:** `EMAIL_PROVIDER` / `EMAIL_API_KEY` replace `WAITLIST_PROVIDER` / `WAITLIST_API_KEY` (nothing was set under the old names). The Privacy placeholder was renamed `EMAIL_PROVIDER_NAME` to avoid the clash.
+5. **Hero headline** (and the share image) now read "Every dollar will go where Arizona needs it most." The old present tense claimed money was already being sent.
+6. **"Give once" step title** became "Give once, when we open" so it doesn't invite a gift that can't be made yet.
 
 ## 14. Blocked
 

@@ -11,6 +11,15 @@ export const DONATIONS_ENABLED = false as const;
 
 export const SITE_NAME = 'Cistern Arizona';
 
+/**
+ * The site's public address, with no path and no trailing slash. This is the one place to change when
+ * the real domain is ready: the canonical links, Open Graph URLs, sitemap, robots.txt, security.txt,
+ * the structured data and the waitlist's origin check all follow it.
+ * Until then it is a clearly fake host, so nothing looks live by accident; `npm run prelaunch` fails
+ * while it ends in ".example" or ".vercel.app".
+ */
+export const SITE_URL = 'https://cistern-arizona.example';
+
 /** The in-formation notice, verbatim from both drafts. Rendered in every footer. */
 export const LEGAL_NOTICE =
   'Cistern Arizona is a nonprofit in formation and is not yet a registered 501(c)(3). We are not accepting donations, and no gift is tax-deductible yet.';
@@ -27,8 +36,8 @@ export const COPYRIGHT_YEAR = 2026;
 /** Public contact address, e.g. 'hello@example.org'. Rendered as a mailto link once set. */
 export const CONTACT_EMAIL: string | null = null;
 
-/** The waitlist's email service by name, e.g. 'Buttondown' (decision D4: Buttondown or Mailchimp). */
-export const EMAIL_PROVIDER: string | null = null;
+/** The waitlist's email service by name as people read it in the Privacy text, e.g. 'Buttondown'. (The service the code talks to is the EMAIL_PROVIDER environment variable, a different thing.) */
+export const EMAIL_PROVIDER_NAME: string | null = null;
 
 /** How long waitlist details are kept, as a phrase that follows "for", e.g. 'as long as you stay subscribed'. */
 export const RETENTION_PERIOD: string | null = null;
@@ -49,12 +58,12 @@ export interface Placeholder {
 /** Every missing fact. The gate reads this list (not the page text) for its placeholder inventory. */
 export const PLACEHOLDERS: readonly Placeholder[] = [
   { name: 'CONTACT_EMAIL', marker: 'contact email', value: CONTACT_EMAIL, usedIn: 'Footer, contact line (every page); /.well-known/security.txt; SECURITY.md' },
-  { name: 'EMAIL_PROVIDER', marker: 'email provider', value: EMAIL_PROVIDER, usedIn: 'Footer, Privacy section (every page)' },
+  { name: 'EMAIL_PROVIDER_NAME', marker: 'email provider', value: EMAIL_PROVIDER_NAME, usedIn: 'Footer, Privacy section (every page)' },
   { name: 'RETENTION_PERIOD', marker: 'retention period', value: RETENTION_PERIOD, usedIn: 'Footer, Privacy section (every page)' },
   { name: 'DATA_YEAR', marker: 'data year', value: DATA_YEAR, usedIn: 'The Index, source line under the county table' },
 ];
 
-export type PlaceholderName = 'CONTACT_EMAIL' | 'EMAIL_PROVIDER' | 'RETENTION_PERIOD' | 'DATA_YEAR';
+export type PlaceholderName = 'CONTACT_EMAIL' | 'EMAIL_PROVIDER_NAME' | 'RETENTION_PERIOD' | 'DATA_YEAR';
 
 export function placeholder(name: PlaceholderName): Placeholder {
   const p = PLACEHOLDERS.find((x) => x.name === name);

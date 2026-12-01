@@ -19,6 +19,7 @@
     "data:check": "node scripts/data-check.mjs",
     "check:built": "node scripts/gate/check-built.mjs && node scripts/gate/links.mjs",
     "check:placeholders": "node scripts/check-placeholders.mjs",
+    "prelaunch": "node scripts/prelaunch.mjs",
     "ci": "npm run build && npm run typecheck && npm run lint && npm test && npm run check:built && npm run check:placeholders"
   },
   "dependencies": {
