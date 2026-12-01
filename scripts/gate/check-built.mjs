@@ -1,0 +1,73 @@
+// Static checks on the built HTML (no browser):
+//  1. Legal: every page carries the exact in-formation notice inside its <footer>;
+//     no donate calls to action or tax-deductible wording outside that notice;
+//     DONATIONS_ENABLED is false.
+//  2. Privacy: no third-party URLs in src/href/action attributes.
+//  3. Inventory: every [PLACEHOLDER] on the site, so the owner gets a complete list.
+// Usage: node scripts/gate/check-built.mjs   (exit 1 on any failure)
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { builtPages, visibleText, REPORT_DIR } from './pages.mjs';
+
+const configSrc = readFileSync(new URL('../../src/config.ts', import.meta.url), 'utf8');
+const NOTICE = configSrc.match(/LEGAL_NOTICE =\s*'([^']+)'/)?.[1];
+const problems = [];
+
+if (!NOTICE) problems.push('could not read LEGAL_NOTICE from src/config.ts');
+if (!/export const DONATIONS_ENABLED = false as const;/.test(configSrc)) {
+  problems.push('src/config.ts: DONATIONS_ENABLED is not `false as const`');
+}
+
+// Origins a page may reference. The site's own canonical/OG host is allowed.
+const site = process.env.SITE_URL || 'https://cistern-arizona.example';
+const ALLOWED_ORIGINS = new Set([new URL(site).origin, 'http://www.w3.org']);
+
+const placeholders = new Map();
+const pages = builtPages();
+if (!pages.length) problems.push('no built pages found; run `npm run build` first');
+
+for (const { file, path } of pages) {
+  const html = readFileSync(file, 'utf8');
+
+  // 1a. Exact notice inside the footer.
+  const footer = html.match(/<footer[\s\S]*?<\/footer>/i)?.[0] ?? '';
+  if (!visibleText(footer).includes(NOTICE)) problems.push(`${path}: footer is missing the exact in-formation notice`);
+
+  // 1b. Donation / tax wording outside the notice.
+  const text = visibleText(html).split(NOTICE).join(' ');
+  if (/tax[\s-]*deductib/i.test(text)) problems.push(`${path}: "tax-deductible" wording outside the legal notice`);
+  for (const m of html.matchAll(/<(a|button)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const label = visibleText(m[2]);
+    if (/\bdonat/i.test(label) || /\bgive now\b/i.test(label)) problems.push(`${path}: donation call to action "${label}"`);
+  }
+  if (/(every\.org|donorbox|givebutter|paypal\.com\/donate|\/donate\b)/i.test(html)) {
+    problems.push(`${path}: references a donation service or /donate URL`);
+  }
+
+  // 2. Third-party URLs in attributes that load or send something.
+  for (const m of html.matchAll(/\s(src|href|action|srcset|poster|data)\s*=\s*["']([^"']+)["']/gi)) {
+    for (const url of m[2].split(',').map((s) => s.trim().split(/\s+/)[0])) {
+      if (!/^https?:\/\//i.test(url)) continue;
+      const origin = new URL(url).origin;
+      if (!ALLOWED_ORIGINS.has(origin)) problems.push(`${path}: third-party URL in ${m[1]}: ${url}`);
+    }
+  }
+
+  // 3. Placeholder inventory.
+  for (const m of visibleText(html).matchAll(/\[PLACEHOLDER[^\]]*\]/g)) {
+    if (!placeholders.has(m[0])) placeholders.set(m[0], new Set());
+    placeholders.get(m[0]).add(path);
+  }
+}
+
+mkdirSync(REPORT_DIR, { recursive: true });
+const inventory = [...placeholders].map(([text, where]) => ({ text, pages: [...where] }));
+writeFileSync(REPORT_DIR + 'placeholders.json', JSON.stringify(inventory, null, 2));
+
+console.log(`check-built: ${pages.length} page(s): ${pages.map((p) => p.path).join(', ')}`);
+console.log(`check-built: ${inventory.length} distinct placeholder(s)`);
+for (const p of inventory) console.log(`  - ${p.text}  (${p.pages.join(', ')})`);
+if (problems.length) {
+  console.error(`check-built: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
+  process.exit(1);
+}
+console.log('check-built: legal notice, donation wording and third-party URL checks pass');
