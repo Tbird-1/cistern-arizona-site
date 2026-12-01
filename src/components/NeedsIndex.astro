@@ -410,14 +410,11 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
 </style>
 
 <script>
-  // "Read the full method…" also opens the details (the method on phones; both on wider screens).
+  // "Read the method and all 15 counties" also opens both details, at every width, as its label says.
   // Without JavaScript the link still lands on the group heading above them.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-details]')) {
     link.addEventListener('click', () => {
-      const wide = matchMedia('(min-width: 600px)').matches;
-      for (const d of document.querySelectorAll<HTMLDetailsElement>('#index-details [data-details]')) {
-        if (d.dataset.details === 'method' || wide) d.open = true;
-      }
+      for (const d of document.querySelectorAll<HTMLDetailsElement>('#index-details [data-details]')) d.open = true;
     });
   }
 </script>

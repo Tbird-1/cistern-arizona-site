@@ -497,7 +497,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     await ctx.close();
   }
 
-  // 7. "Read the full method" lands on the details group; with JS it opens the method (and the table on wide screens).
+  // 7. "Read the method and all 15 counties" lands on the details group; with JS it opens both, at every width.
   for (const [width, js] of [[1440, true], [390, true], [390, false]]) {
     const { ctx, page } = await newPage({ width, js, reducedMotion: 'reduce' });
     await page.goto(BASE + '/');
@@ -515,7 +515,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     sp[`methodLink-${width}-${js ? 'js' : 'nojs'}`] = r;
     if (r.hash !== '#index-details' || r.top < r.header - 1 || r.top > r.vh) fail(`method link ${width} ${js ? 'JS' : 'no-JS'}: did not land on the details (${JSON.stringify(r)})`);
     if (js && !r.method) fail(`method link ${width}: "How the score works" not opened`);
-    if (js && width === 1440 && !r.counties) fail('method link 1440: "See all 15 counties" not opened');
+    if (js && !r.counties) fail(`method link ${width}: "See all 15 counties" not opened`);
     if (r.privacy) fail(`method link ${width}: also opened the footer's Privacy section`);
     await ctx.close();
   }
