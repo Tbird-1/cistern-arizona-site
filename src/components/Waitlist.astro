@@ -9,7 +9,6 @@
  * and reuses the same three messages.
  * Nothing is stored and nothing leaves the site until the owner adds a provider key.
  */
-import Copy from './Copy.astro';
 import { MESSAGES, ROLES, isWaitlistLive } from '../lib/waitlist';
 
 // Decided at build time from Vercel's environment variables; only this boolean is used.
@@ -19,12 +18,10 @@ const live = isWaitlistLive(process.env);
 <section id="waitlist" class="waitlist" aria-labelledby="waitlist-title" tabindex="-1">
   <div class="container waitlist-inner">
     <div class="waitlist-text">
-      <h2 id="waitlist-title" class="rv">Be first to give.</h2>
+      <h2 id="waitlist-title" class="rv">Be among the first to give</h2>
       <p class="rv">
-        <Copy
-          wide="We're not accepting donations yet. Join the list to hear when we launch, or to tell us about an Arizona nonprofit we should know."
-          narrow="We're not accepting donations yet. Join the list to hear when we launch, or tell us about a nonprofit we should know."
-        />
+        We are not accepting donations yet. Join the list to hear when we open, or to tell us about an Arizona
+        nonprofit we should know.
       </p>
     </div>
 
@@ -88,7 +85,7 @@ const live = isWaitlistLive(process.env);
         <button class="btn btn-primary wl-submit" type="submit" data-submit>
           <span data-submit-label>Join the waitlist</span>
         </button>
-        <p class="fine">We'll only email you about Cistern Arizona. Unsubscribe anytime.</p>
+        <p class="fine">We'll only email you about Cistern Arizona, and you can unsubscribe at any time.</p>
       </form>
     </div>
   </div>
@@ -125,16 +122,16 @@ const live = isWaitlistLive(process.env);
   h2 {
     margin: 0;
     color: var(--on-band);
-    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-size: var(--step-4);
     font-weight: 800;
     letter-spacing: -0.02em;
-    line-height: 1.05;
+    line-height: 1.15;
   }
 
   .waitlist-text p {
     max-width: var(--measure);
-    margin: 20px 0 0;
-    font-size: 1.125rem;
+    margin: var(--space-2) 0 0;
+    font-size: var(--step-1);
     line-height: 1.6;
     color: var(--on-band-muted);
   }
@@ -143,7 +140,7 @@ const live = isWaitlistLive(process.env);
     flex: 1 1 420px;
     min-width: 0;
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);
   }
@@ -165,7 +162,7 @@ const live = isWaitlistLive(process.env);
 
   .wl-success h3 {
     margin: 0 0 var(--space-1);
-    font-size: 1.5rem;
+    font-size: var(--step-3);
     font-weight: 700;
   }
 
@@ -177,14 +174,15 @@ const live = isWaitlistLive(process.env);
 
   .wl-notice {
     margin-bottom: var(--space-3);
-    padding: 12px var(--space-2);
-    border-left: 4px solid var(--primary);
-    border-radius: var(--radius-sm);
+    padding: var(--space-1-5) var(--space-2);
+    border-left: 3px solid var(--primary);
+    border-radius: var(--radius);
     background: var(--tint);
     color: var(--on-tint);
   }
 
   .wl-notice p {
+    max-width: var(--measure);
     margin: 0;
     line-height: 1.5;
   }
@@ -205,7 +203,7 @@ const live = isWaitlistLive(process.env);
   .field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-0-5);
     min-width: 0;
   }
 
@@ -221,29 +219,24 @@ const live = isWaitlistLive(process.env);
   }
 
   label {
-    font-size: 0.9375rem;
+    font-size: var(--step--1);
     font-weight: 600;
   }
 
   .fld {
     width: 100%;
     height: 48px;
-    padding: 0 14px;
-    border: 1.5px solid var(--field-border);
-    border-radius: var(--radius-sm);
+    padding: 0 var(--space-1-5);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);
-    font-size: 1rem;
-  }
-
-  select.fld {
-    padding-inline: 12px;
+    font-size: var(--step-0);
   }
 
   .fld:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 4px var(--field-glow);
   }
 
   .fld:focus-visible {
@@ -257,13 +250,13 @@ const live = isWaitlistLive(process.env);
 
   .help {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--step--1);
     color: var(--caption);
   }
 
   .error {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--step--1);
     font-weight: 600;
     color: var(--error-text);
   }
@@ -282,8 +275,7 @@ const live = isWaitlistLive(process.env);
 
   .wl-submit {
     height: 52px;
-    margin-top: 4px;
-    font-size: 1.0625rem;
+    margin-top: var(--space-0-5);
   }
 
   .wl-submit[aria-busy='true'] {
@@ -292,16 +284,15 @@ const live = isWaitlistLive(process.env);
   }
 
   .fine {
+    max-width: var(--measure);
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--step--1);
     color: var(--caption);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .fld {
-      transition:
-        border-color var(--dur-fast) ease-out,
-        box-shadow var(--dur-fast) ease-out;
+      transition: border-color var(--dur-fast) ease-out;
     }
   }
 
@@ -311,39 +302,23 @@ const live = isWaitlistLive(process.env);
       padding-block: var(--space-6);
     }
 
-    h2 {
-      font-size: 2.125rem;
-    }
-
     .waitlist-text p {
-      margin-top: 14px;
-      font-size: 1rem;
+      margin-top: var(--space-1-5);
+      font-size: var(--step-0);
     }
 
     .wl-card {
-      padding: 22px;
-    }
-
-    .wl-form {
-      gap: 14px;
+      padding: var(--space-3) var(--space-2);
     }
 
     .field-row {
       flex-direction: column;
-      gap: 14px;
     }
 
     .field-row > .field {
       flex: none;
     }
 
-    .wl-submit {
-      border-radius: 10px;
-    }
-
-    .fine {
-      font-size: 0.8125rem;
-    }
   }
 </style>
 

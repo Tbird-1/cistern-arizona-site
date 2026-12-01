@@ -33,6 +33,7 @@ rmSync(REPORT_DIR, { recursive: true, force: true });
 mkdirSync(REPORT_DIR, { recursive: true });
 run('secret scan', node, ['scripts/gate/secrets.mjs']);
 run('contrast', node, ['scripts/gate/contrast.mjs']);
+run('style rules: token colors, type scale, one radius, no shadows', node, ['scripts/gate/style-rules.mjs']);
 run('waitlist handler unit test', node, ['scripts/gate/waitlist-unit.mjs']);
 if (!run('build', 'npx', ['astro', 'build'])) {
   console.error('build failed; stopping');
@@ -104,7 +105,13 @@ if (br) {
     '',
   );
 }
-lines.push('### Placeholders on the site', '', ...(ph.length ? ph.map((p) => `- ${p.text} (${p.pages.join(', ')})`) : ['- none']), '');
+const todo = ph.filter((p) => !p.filled);
+lines.push(
+  '### Placeholders (from src/config/site.ts)',
+  '',
+  ...(todo.length ? [`Warning: ${todo.length} fact(s) not filled in yet. They fail the gate with PLACEHOLDERS_STRICT=1 (before launch).`, '', ...todo.map((p) => `- \`${p.marker}\` ${p.name}: ${p.usedIn}`)] : ['- none']),
+  '',
+);
 writeFileSync(REPORT_DIR + 'summary.md', lines.join('\n'));
 console.log('\n' + lines.join('\n'));
 process.exit(steps.every((s) => s.ok) ? 0 : 1);

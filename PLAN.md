@@ -6,18 +6,48 @@
 
 **Superseded:** the earlier 8-stage, multi-page plan. Future stages must not bring back routes, sub-pages, a map or page transitions.
 
-## 1. Where things stand
+## 1. Where things stand (updated 2026-11-30, end of session)
 
-- **Stage 1 (foundation) is merged** as PR #1, squash-merged to `082bfa3`. It contains:
-  - the design tokens and dark theme
-  - fonts that don't shift the layout as they load
-  - the header, footer and theme toggle
-  - `DONATIONS_ENABLED = false`
-  - the quality gate (`npm run gate`)
-- **Vercel is connected.**
-  - Production (`cistern-arizona-site.vercel.app`) is public. I checked it with real Vercel routing: the trailing-slash 308, the 404, HSTS, no toolbar and no third-party origins.
-  - **Branch previews sit behind Vercel's login** (Deployment Protection). The owner can open them; I can't test them. So the gate runs on a local copy of Vercel's routing, and I re-check production after each merge.
-  - If you'd like me to test previews directly, Vercel offers a "Protection Bypass for Automation" secret. It's optional, and you would set it up yourself. I'd never ask for it in chat.
+**Start here next session:** see the end-of-session notes below, which supersede this list where they differ.
+
+**Done:**
+- **Stage 1 (foundation):** merged as PR #1, squashed to `082bfa3`.
+- **Stage 2 (single page + 404):** merged as PR #2, squashed to `a4cca49`. It contains:
+  - every section in §5
+  - the phone menu
+  - motion
+  - the waitlist function, which is not live
+  - the 404
+  - the extended gate
+  - **Gate results:** Lighthouse mobile 100/100/100/100 on `/`, and 0 axe issues.
+  - **Review:** three review lanes plus a verifier found 4 problems, all fixed before merging. The PR lists every new sentence of copy for the owner to read.
+- **Production checked after the merge** (`https://cistern-arizona-site.vercel.app`):
+  - `/` returns 200 with HSTS.
+  - `/index` returns 308 and then a 404 that links home.
+  - `POST /api/waitlist/` returns 303 to `#waitlist-offline` (JSON `offline` when JavaScript is on) and stores nothing.
+  - In a real browser at 390 and 1440 px: no console errors, no third-party requests, "Join" visible on the first screen, and all 15 county rows.
+- **Rule change:** Claude may now merge its own stage PR, squash only, after the build and gate pass and the Vercel preview deployment is Ready. Then it checks production. This is in CLAUDE.md and D7.
+
+**How previews are checked:**
+- Branch previews sit behind Vercel's login (Deployment Protection), so Claude can't load their content.
+- The merge condition "the preview loads" is therefore checked as follows:
+  - the Vercel check on the PR passes, with the deployment Ready
+  - the preview URL responds, by redirecting to Vercel's login
+  - the gate passes locally on the same build
+  - production is checked in a browser right after the merge
+- An optional "Protection Bypass for Automation" secret would let Claude test previews directly. The owner would set it up; Claude never asks for it in chat.
+
+**Next: Stage 3 (design polish), then Stage 4 (security and CI), then launch (§7).**
+
+**Open questions for the owner:**
+1. **Email provider:** Buttondown or Mailchimp? It's undecided as of 2026-11-30.
+   - Only Buttondown is wired in `src/lib/waitlist.ts`. Mailchimp would need a small change: a new provider branch, plus the audience ID as an environment variable.
+   - Until a provider and its key are set in Vercel and the site is **redeployed**, the form shows "Signups aren't open yet".
+2. **Contact email** for the footer.
+3. **Retention period** for waitlist data, for the Privacy text.
+4. **Data year** for the Index source note.
+5. **Domain**, which sets `SITE_URL`.
+6. **New copy from PR #2:** the owner reviews it after the merge. Any wording changes go into Stage 3.
 
 ## 2. Owner decisions in force
 
@@ -26,49 +56,22 @@
 | D1 | The waitlist posts to one Vercel server function. It must work with no email service connected; you add the key in Vercel before launch. |
 | D2 | Vercel only. Analytics, Speed Insights and the toolbar stay off. |
 | D3 | Node 22 and the approved dependencies. Ask before adding any other. |
-| D4 | Buttondown is the likely provider. I won't create an account or a key; placeholders are fine. |
-| D5 | Phone-draft copy on small screens, **except for the nav label** (see D9). |
+| D4 | The email provider is **undecided: Buttondown or Mailchimp** (owner, 2026-11-30). I won't create an account or a key; placeholders are fine. Until it's chosen, the form says signups aren't open yet. |
+| D5 | ~~Phone-draft copy on small screens.~~ **Retired 2026-12-01:** one text at every width (D11). |
 | D6 | The two promises that can't be backed up yet are worded as commitments: "We'll publish our AI instructions" and "Every grant will be listed in a public ledger." |
 | D7 | Squash and merge, one PR per stage. **Changed 2026-11-30:** I may merge my own PR once the build and gate pass and the Vercel preview deployment is ready, then I check production. |
 | D8 | One scrolling page plus a 404. No `/index`, `/method` or `/about` pages, no privacy page, no county map, no page transitions. |
 | D9 | The nav label is "Our promises" at every width, including the phone menu. Your brief overrides the drafts' "Principles" and "What we promise" here. The section heading keeps the drafts' wording, "What we promise". |
+| D10 | **Design (2026-12-01):** soft blue / deep navy palette, one 6 px radius, thin borders instead of shadows, no hover lift. CLAUDE.md's design system was rewritten to match. Layout, sections, their order, the header behavior and the theme toggle don't change; any structural change needs the owner's OK first. |
+| D11 | **Copy (2026-12-01):** one sentence at every width; plainer, calmer wording with the same meaning; every changed sentence is listed old → new in the PR. |
+| D12 | **Placeholders (2026-12-01):** they all live in `src/config/site.ts` and render as `[contact email]`-style markers. CI warns about them for now and fails on them right before launch. Don't ask the owner for the real values. |
+| D13 | **Dev tools approved (2026-12-01):** eslint, typescript-eslint, eslint-plugin-astro, prettier, prettier-plugin-astro, @astrojs/check, html-validate, linkinator. |
 
 I'll never ask you to paste a key into chat.
 
-## 3. Questions for you (each has a recommendation; reply "OK" to accept all three)
+## 3. Questions answered
 
-**Q1. Sticky header?**
-- **Why it matters:**
-  - In the drafts, the header scrolls away with the page. So the nav indicator that "follows the section you're in" would never be on screen while you're in a section.
-  - A slim header that stays at the top, also called a sticky header, fixes that.
-  - It also keeps "Join the waitlist" visible at all times, which serves the "one main action" principle.
-- **Recommendation: yes.**
-  - Same height as now, with the same border.
-  - On scroll it gets the page background so content doesn't show through.
-  - Sections leave room for it when you jump to them.
-  - This changes the drafts' layout.
-
-**Q2. A compact "Join" button in the phone header?**
-- **Why it matters:**
-  - The phone draft's header has only the logo and the menu button.
-  - At 360×640, the hero's "Join the waitlist" button lands at roughly 560–620 px down the screen, so it may sit at the fold or just below it.
-  - Your rule is that the main action is visible within the first screen on every device.
-- **Recommendation:** add a compact "Join" button to the phone header, between the logo and the menu button, at least 44 px tall. Combined with Q1, it stays visible the whole time.
-
-**Q3. Reword two more sentences as commitments?**
-- **Why it matters:** two sentences in the approved copy, outside the promise cards, also claim things that aren't true yet.
-  - *How it works*, step 4, says "We publish where every dollar went." on desktop and "We publish every dollar." on phone.
-  - The *Open method* body says "Our formulas, data and AI instructions are published…".
-- **Recommendation:**
-  - Step 4: "A grants committee will approve each grant to a vetted local nonprofit, and we'll publish where every dollar went." On phone, the second half reads "We'll publish every dollar."
-  - The exact final text of both promise cards:
-
-    | Card | Desktop | Phone |
-    |---|---|---|
-    | **Open method** | "Our formula and data are published on this page, so anyone can check our math. We'll publish our AI instructions too." | "Formula and data are on this page. We'll publish our AI instructions too." |
-    | **Every dollar shown** | "Every grant will be listed in a public ledger, with who received it and why." | "Every grant will be listed in a public ledger." |
-
-  - Step 4's other sentence ("A grants committee approves each grant…") describes how the process works, not something that has already happened, so it could stay as written. I've reworded it anyway for consistency. Tell me if you'd rather keep the original.
+Q1 (sticky header), Q2 (compact "Join" button on phones) and Q3 (the commitment wording) were all accepted as recommended and are built. The owner confirmed again on 2026-11-30 that unproven claims stay written as commitments: the AI instructions, the public ledger, "where every dollar went", and the open method. The current open questions are in §1.
 
 ## 4. Data facts (checked against `data/index-v0.1.json`)
 
@@ -80,7 +83,7 @@ I'll never ask you to paste a key into chat.
   - That second point is my inference from the numbers. The site won't state it.
 - **Draft bars:** they match the JSON rounded to whole numbers: Apache 100, Navajo 77, Santa Cruz 64, La Paz 48, Gila 45.
 
-## 5. Stage 2: the single page
+## 5. Stage 2: the single page (done: PR #2, kept as the spec for what was built)
 
 Branch `stage/02-single-page`, created from `main`. One PR.
 
@@ -139,21 +142,20 @@ Branch `stage/02-single-page`, created from `main`. One PR.
    - **No provider key set:** the form stores nothing, sends nothing anywhere, and shows the "not connected yet" state.
 7. **Footer**
    - The legal notice, word for word.
-   - `Contact: [PLACEHOLDER: contact email] · © 2026 Cistern Arizona`.
+   - `Contact: [contact email]`, then `© 2026 Cistern Arizona` (the email comes from `src/config/site.ts`, D12).
    - **`<details>` "Privacy"** (new copy). It states:
      - what the waitlist stores (name, email, ZIP, role) and why
-     - the provider (`[PLACEHOLDER: email provider]`)
-     - how long it's kept (`[PLACEHOLDER: retention]`)
+     - the provider (`[email provider]`)
+     - how long it's kept (`[retention period]`)
      - that every email has an unsubscribe link
-     - that the site has no analytics or tracking
+     - that the site sets no cookies, has no analytics or tracking, and keeps only the theme choice in the browser
 8. **404 page:** short new copy with a link home, using the same layout.
 
-### 5.2 Phone and desktop copy (D5): one rule for the whole page
+### 5.2 One text at every width (D11, replaces D5)
 
 - **One copy of the markup:** each section is built once, with a single `h1` and a single form, and no ID appears twice.
-- **Text that differs** is written as a pair of short spans, `.copy-wide` and `.copy-narrow`.
-  - **The switch is at 600 px**, the same breakpoint as the phone layout.
-  - **The unused span gets `display: none`,** which hides it from screen readers as well.
+- **Every sentence is written once** and works from 360 px up; there are no phone and desktop versions of a sentence. (The D5 `.copy-wide` / `.copy-narrow` pairs were removed in Stage 3.)
+- **Missing facts** come from `src/config/site.ts` and render as `[contact email]`-style markers (D12).
 - **Text checks run on what the page actually renders** at each width, not on the raw HTML, so hidden text can't pass or fail a check.
 
 ### 5.3 Removing the old routes
@@ -241,16 +243,28 @@ Every new sentence is listed word for word in the PR.
 
 **Review lanes:** a builder, a hostile reviewer for accessibility, mobile layout and performance, and a fact-checker. Each finding is verified independently before I act on it.
 
-## 7. Stage 3: launch (after you merge Stage 2)
+## 7. Stage 5: launch (after Stages 3 and 4)
 
-- **You:** add the Buttondown key and `SITE_URL` in Vercel.
-- **Me:** re-run Lighthouse and the browser checks against production.
-- **You:** decide on a domain.
+_Renumbered 2026-12-01: Stage 3 is now design polish (`stage/03-design-polish`) and Stage 4 is security and backend cleanup with CI (`stage/04-security-cleanup`), one PR each, in that order. The owner's full brief for both is the session prompt of 2026-12-01; the outcomes are recorded in §1 at the end of that session._
+
+Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
+
+- **The owner:**
+  - chooses the email provider (Buttondown or Mailchimp)
+  - adds its key, and `SITE_URL`, in Vercel
+  - answers the other open questions in §1
+- **Claude:**
+  - adds Mailchimp support, if Mailchimp is chosen
+  - fills in the placeholders the owner answers
+  - applies any copy changes from the PR #2 review
+  - redeploys, so the "not open yet" notice clears once a key exists
+  - re-runs Lighthouse and the browser checks against production
+- **Gate addition:** when a provider is configured, check that the notice is gone and that a test signup reaches the provider. The owner approves a test address first.
 - **Final report:**
   - the live link
   - the complete list of placeholders
   - the final scores
-  - the three improvements I'd make next
+  - the three improvements Claude would make next
 
 ## 8. Dependencies
 
@@ -263,13 +277,14 @@ Nothing new. `mapshaper` is removed. What remains:
 | Risk | Plan |
 |---|---|
 | A sticky header (Q1) could cover the targets of anchor links. | `scroll-margin-top` is set to the header's height, and the gate checks that headings stay visible. |
-| Short phone and desktop text pairs. | Rule 5.2, plus a gate check on rendered text. |
+| Text written twice (the retired D5 phone and desktop pairs). | Rule 5.2: one text at every width, plus a gate check that no sentence renders twice. |
 | Branch previews are behind a login, so I can't test them. | The gate runs locally on the same handler code, and production is re-checked after each merge. A bypass secret is available if you want it. |
 | An old `/index` link survives from the brief Stage 1 deploy. | It 404s with a link home. It was never shared. |
 
-## 10. Placeholders so far
+## 10. Placeholders on the site (from the gate's inventory)
 
 - contact email
-- email provider
+- email provider (Buttondown or Mailchimp, undecided)
 - how long waitlist data is kept
-- the site's domain (`SITE_URL`)
+- the data year in the Index source note
+- the site's domain (`SITE_URL`, not shown on the page)

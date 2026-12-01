@@ -5,7 +5,8 @@ import '../styles/base.css';
 import FontFaces from '../components/FontFaces.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { SITE_NAME } from '../config';
+import { SITE_NAME } from '../config/site';
+import tokensCss from '../styles/tokens.css?raw';
 
 interface Props {
   /** Page title without the site name; omit on the home page. */
@@ -19,6 +20,12 @@ const { title, description, noindex = false } = Astro.props;
 const ogImage = new URL('/og.png', Astro.site);
 const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+
+// theme-color follows the page ground of each theme; read from tokens.css so the
+// colors live in one place (the first --ground is light, the next is dark).
+const grounds = [...tokensCss.matchAll(/--ground:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toUpperCase());
+const themeColor = { light: grounds[0], dark: grounds[1] };
+if (!themeColor.light || !themeColor.dark) throw new Error('tokens.css: --ground not found for both themes');
 ---
 
 <!doctype html>
@@ -30,9 +37,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F7F4EF" media="(prefers-color-scheme: light)" data-theme-color="light" />
-    <meta name="theme-color" content="#0C1A1C" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
+    <meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)" data-theme-color="light" />
+    <meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)" data-theme-color="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <FontFaces />
     <meta property="og:site_name" content={SITE_NAME} />
@@ -43,20 +53,20 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Cistern Arizona: Every dollar, sent where Arizona needs it most." />
+    <meta property="og:image:alt" content="Cistern Arizona, a nonprofit in formation for all 15 Arizona counties: Every dollar, sent where Arizona needs it most." />
     <meta name="twitter:card" content="summary_large_image" />
     <!--
       Runs before first paint: applies a saved theme choice (no flash), points both
       theme-color metas at that theme so the mobile browser bar matches the page,
       and marks JS as available. ThemeToggle.astro calls window.__applyTheme too.
     -->
-    <script is:inline>
+    <script is:inline define:vars={{ themeColor }}>
       (function () {
         var d = document.documentElement;
         d.classList.add('js');
         window.__applyTheme = function (t) {
           d.dataset.theme = t;
-          var c = t === 'dark' ? '#0C1A1C' : '#F7F4EF';
+          var c = t === 'dark' ? themeColor.dark : themeColor.light;
           var m = document.querySelectorAll('meta[data-theme-color]');
           for (var i = 0; i < m.length; i++) m[i].setAttribute('content', c);
         };

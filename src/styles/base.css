@@ -23,7 +23,7 @@ body {
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--step-0);
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -35,6 +35,12 @@ h3 {
   font-family: var(--font-heading);
   color: var(--ink);
   text-wrap: balance;
+}
+
+/* Tabular figures wherever numbers sit in columns or are compared. */
+.figure,
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 p {
@@ -122,8 +128,8 @@ div[tabindex='-1']:focus {
   top: var(--space-1);
   left: var(--space-1);
   z-index: 100;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius);
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
@@ -143,8 +149,8 @@ div[tabindex='-1']:focus {
   align-items: center;
   justify-content: center;
   min-height: var(--touch);
-  padding: 12px 18px;
-  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius);
   border: 0;
   font-weight: 600;
   line-height: 1.2;
@@ -159,7 +165,7 @@ div[tabindex='-1']:focus {
 }
 
 .btn-secondary {
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--ink);
   background: transparent;
   color: var(--ink);
 }
@@ -170,12 +176,8 @@ div[tabindex='-1']:focus {
 }
 
 .btn-large {
-  padding: 16px 24px;
-  font-size: 1.0625rem; /* 17px */
-}
-
-.btn-secondary.btn-large {
-  padding: 14.5px 24px; /* 1.5px border keeps it the same height as primary */
+  min-height: 52px;
+  padding: var(--space-1-5) var(--space-3);
 }
 
 /* Forced colors remove fills; keep a visible button boundary. */
@@ -188,7 +190,6 @@ div[tabindex='-1']:focus {
 @media (hover: hover) {
   .btn-primary:hover {
     background: var(--primary-hover);
-    box-shadow: var(--shadow-primary);
   }
 }
 
@@ -197,8 +198,7 @@ div[tabindex='-1']:focus {
     transition:
       background-color var(--dur-base) ease-out,
       color var(--dur-base) ease-out,
-      transform var(--dur-fast) ease-out,
-      box-shadow var(--dur-base) ease-out;
+      transform var(--dur-fast) ease-out;
   }
 
   .btn:active {
@@ -206,37 +206,22 @@ div[tabindex='-1']:focus {
   }
 }
 
-/* ---- Eyebrow label used above headings in the drafts ---- */
+/* ---- One quiet label above a heading (at most one per section) ---- */
 
 .eyebrow {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--step--1);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--primary);
+  color: var(--caption);
 }
 
-@media (max-width: 599px) {
-  .eyebrow {
-    font-size: 0.8125rem;
-  }
-}
+/* ---- Missing facts (src/config/site.ts, decision D12; see components/Fact.astro) ---- */
 
-/* ---- Desktop/phone copy pairs (owner decision D5; see components/Copy.astro) ---- */
-
-.copy-narrow {
-  display: none;
-}
-
-@media (max-width: 599px) {
-  .copy-wide {
-    display: none;
-  }
-
-  .copy-narrow {
-    display: inline;
-  }
+.todo {
+  text-decoration: underline dotted var(--caption);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
 }
 
 /* ---- Sections and cards (from the drafts) ---- */
@@ -252,19 +237,19 @@ div[tabindex='-1']:focus {
 
 .section-title {
   margin: 0;
-  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-size: var(--step-4);
   font-weight: 800;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
 .card {
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
 .card-ground {
-  border-color: transparent;
   background: var(--ground);
 }
 
@@ -272,24 +257,18 @@ div[tabindex='-1']:focus {
   .band > .container {
     padding-block: var(--space-6);
   }
+}
 
-  .section-title {
-    font-size: 1.875rem;
+/* Hover: no lift and no shadow, only a slightly stronger border. */
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--border-strong);
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card {
-    transition:
-      transform var(--dur-slow) var(--ease-out),
-      box-shadow var(--dur-slow) ease-out,
-      border-color var(--dur-slow) ease-out;
-  }
-
-  .card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-card);
-    border-color: var(--border-strong);
+    transition: border-color var(--dur-slow) ease-out;
   }
 }
 
@@ -301,14 +280,14 @@ div[tabindex='-1']:focus {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(8px);
   }
 }
 
 /* The headline only moves: fading it in would delay the largest paint. */
 @keyframes rise-move {
   from {
-    transform: translateY(16px);
+    transform: translateY(6px);
   }
 }
 
@@ -320,17 +299,17 @@ div[tabindex='-1']:focus {
 
 @keyframes water-rise {
   from {
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .in {
-    animation: rise 0.5s var(--ease-out) both;
+    animation: rise var(--dur-large) var(--ease-out) both;
   }
 
   .in-move {
-    animation: rise-move 0.5s var(--ease-out) both;
+    animation: rise-move var(--dur-large) var(--ease-out) both;
   }
 
   .d1 {

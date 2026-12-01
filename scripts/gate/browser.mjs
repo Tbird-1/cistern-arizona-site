@@ -170,6 +170,71 @@ for (const { path } of pages) {
     await ctx.close();
   }
 
+  // Line length (CLAUDE.md: body text around 60–70 characters per line). With every
+  // <details> open, count the characters on each rendered line of each paragraph.
+  // No line may pass 72; at 1440 a paragraph capped by the measure that wraps to 3+
+  // lines at the full measure must reach 55, so the measure can't be set too narrow either.
+  // Also D11 "one text at every width": no paragraph, heading or list item in main
+  // or the footer may be shown at one width and hidden at another.
+  {
+    const { ctx, page } = await newPage({ width: 1440, reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    const shown = {};
+    report.pages[path].lineLength = {};
+    for (const w of [390, 600, 800, 1024, 1440]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      const r = await page.evaluate(() => {
+        for (const d of document.querySelectorAll('details')) d.open = true;
+        const range = document.createRange();
+        const long = [];
+        const narrow = [];
+        let widest = 0;
+        for (const el of document.querySelectorAll('main p, footer p')) {
+          if (!el.checkVisibility()) continue;
+          const lines = new Map();
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n; (n = walk.nextNode()); ) {
+            for (let i = 0; i < n.length; i++) {
+              range.setStart(n, i);
+              range.setEnd(n, i + 1);
+              const rc = range.getClientRects()[0];
+              if (!rc || (rc.width === 0 && /\s/.test(n.data[i]))) continue;
+              const k = Math.round(rc.top);
+              lines.set(k, (lines.get(k) || '') + n.data[i]);
+            }
+          }
+          const lens = [...lines.values()].map((s) => s.replace(/\s+/g, ' ').trim().length);
+          if (!lens.length) continue;
+          const max = Math.max(...lens);
+          widest = Math.max(widest, max);
+          const label = `"${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}…"`;
+          if (max > 72) long.push(`${label} ${max} chars`);
+          // Only where the measure is what limits the width (not a narrow card or column).
+          const capped = [el, el.parentElement].find((e) => getComputedStyle(e).maxWidth !== 'none');
+          const atMeasure = capped && capped.getBoundingClientRect().width >= parseFloat(getComputedStyle(capped).maxWidth) - 1;
+          if (innerWidth >= 1440 && lens.length >= 3 && atMeasure && max < 55) {
+            narrow.push(`${label} ${max} chars`);
+          }
+        }
+        const visible = [...document.querySelectorAll('main p, main li, main h2, main h3, main figcaption, footer p')]
+          .filter((el) => !el.closest('[hidden], dialog') && el.checkVisibility())
+          .map((el) => el.textContent.trim().replace(/\s+/g, ' '));
+        return { long, narrow, widest, visible };
+      });
+      report.pages[path].lineLength[w] = { widest: r.widest, long: r.long, narrow: r.narrow };
+      for (const l of r.long) fail(`${path} ${w}: line longer than 72 characters: ${l}`);
+      for (const l of r.narrow) fail(`${path} ${w}: measure too narrow, longest line only ${l}`);
+      shown[w] = new Set(r.visible);
+    }
+    const all = new Set(Object.values(shown).flatMap((s) => [...s]));
+    for (const t of all) {
+      const missing = Object.keys(shown).filter((w) => !shown[w].has(t));
+      if (missing.length) fail(`${path}: text hidden at ${missing.join(', ')} px but shown at other widths (D11): "${t.slice(0, 50)}"`);
+    }
+    await ctx.close();
+  }
+
   // JavaScript off: content, footer notice and nav must render; JS-only controls must be hidden.
   {
     const { ctx, page } = await newPage({ width: 390, js: false });
@@ -303,7 +368,12 @@ for (const { path } of pages) {
 // Theme: toggle persists across navigation; the saved theme is applied on the very
 // first painted frame (sampled in requestAnimationFrame from an init script) for
 // both mismatches between the OS setting and the saved choice; theme-color follows it.
-const GROUND = { light: 'rgb(247, 244, 239)', dark: 'rgb(12, 26, 28)' };
+// Expected ground colors come from tokens.css (the first --ground is light, the next dark),
+// so this check follows the palette instead of hard-coding it.
+const TOKEN_GROUNDS = [...readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8').matchAll(/--ground:\s*#([0-9a-f]{6})/gi)].map((m) => m[1]);
+const hexToRgb = (h) => `rgb(${[0, 2, 4].map((o) => parseInt(h.slice(o, o + 2), 16)).join(', ')})`;
+const GROUND = { light: hexToRgb(TOKEN_GROUNDS[0]), dark: hexToRgb(TOKEN_GROUNDS[1]) };
+const GROUND_HEX = { light: '#' + TOKEN_GROUNDS[0].toUpperCase(), dark: '#' + TOKEN_GROUNDS[1].toUpperCase() };
 {
   const { ctx, page } = await newPage({ width: 1440, theme: 'light' });
   await page.goto(BASE + '/');
@@ -337,7 +407,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
   report.site[`firstPaint_os-${os}_saved-${saved}`] = { frames, themeColor };
   if (!frames?.length) fail(`theme (OS ${os}, saved ${saved}): no painted frame was sampled`);
   else if (frames[0] !== GROUND[saved]) fail(`theme (OS ${os}, saved ${saved}): first painted frame was ${frames[0]}, expected ${GROUND[saved]} (flash of wrong theme)`);
-  const expectColor = saved === 'dark' ? '#0C1A1C' : '#F7F4EF';
+  const expectColor = GROUND_HEX[saved];
   if (themeColor.some((c) => c.toUpperCase() !== expectColor)) fail(`theme (OS ${os}, saved ${saved}): theme-color is ${themeColor.join(', ')}, expected ${expectColor}`);
   await ctx.close();
 }
@@ -357,7 +427,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
 {
   const data = JSON.parse(readFileSync(new URL('../../data/index-v0.1.json', import.meta.url), 'utf8'));
   const counties = [...data.counties].sort((a, b) => b.severity - a.severity);
-  const usd = (n) => `$${n.toLocaleString('en-US')}`;
+  const usd = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
   const visible = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.getClientRects().length)`;
   const sp = (report.singlePage = {});
 
@@ -393,16 +463,35 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
         width: r.querySelector('.bar-fill').style.width,
       })),
       rows: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => [...tr.children].map((c) => c.innerText.trim())),
-      eyebrow: document.querySelector('[data-test-label="eyebrow"]')?.innerText || '',
-      note: document.querySelector('[data-test-label="chart-note"]')?.innerText || '',
+      chartLabel: document.querySelector('[data-chart] [data-test-label="chart-label"]')?.innerText || '',
+      note: document.querySelector('[data-chart] [data-test-label="chart-note"]')?.innerText || '',
+      chartDesc: (() => {
+        const fig = document.querySelector('[data-chart]');
+        return (fig?.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.innerText || '').join(' ');
+      })(),
       caption: document.querySelector('[data-test-label="table-caption"]')?.innerText || '',
+      captionIsCaption: document.querySelector('[data-test-label="table-caption"]')?.tagName === 'CAPTION',
+      colHeaders: [...document.querySelectorAll('[data-details="counties"] thead th')].map((th) => ({ scope: th.getAttribute('scope'), align: getComputedStyle(th).textAlign })),
+      rowHeaders: [...document.querySelectorAll('[data-details="counties"] tbody tr')].map((tr) => tr.children[0].tagName === 'TH' && tr.children[0].getAttribute('scope') === 'row'),
+      numAlign: [...document.querySelectorAll('[data-details="counties"] tbody tr')].flatMap((tr) => [getComputedStyle(tr.children[1]).textAlign, getComputedStyle(tr.children[3]).textAlign]),
+      stepNums: [...document.querySelectorAll('#how .steps .num')].map((n) => n.textContent.trim()),
+      tabular: [...document.querySelectorAll('.bar-value, [data-details="counties"] td.num')].every((el) => getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')),
     }));
     const expBars = counties.slice(0, 5).map((c) => ({ county: c.county, value: String(Math.round(c.severity)), width: `${Math.round(c.severity)}%` }));
     if (JSON.stringify(got.bars) !== JSON.stringify(expBars)) fail(`numbers ${width}: bar chart ${JSON.stringify(got.bars)} != JSON ${JSON.stringify(expBars)}`);
     const expRows = counties.map((c) => [c.county, c.severity.toFixed(1), c.rural ? 'Yes' : 'No', usd(c.grant)]);
     if (JSON.stringify(got.rows) !== JSON.stringify(expRows)) fail(`numbers ${width}: county table does not match the JSON`);
-    if (!/test run/i.test(got.eyebrow)) fail(`labels ${width}: eyebrow lacks "Test run" ("${got.eyebrow}")`);
+    // The chart itself (visible text inside the figure) says it is a test run and not live grants.
+    if (!/test run/i.test(got.chartLabel)) fail(`labels ${width}: chart caption lacks "Test run" ("${got.chartLabel}")`);
     if (!/not live grants/i.test(got.note)) fail(`labels ${width}: chart note lacks "not live grants" ("${got.note}")`);
+    if (!/not live grants/i.test(got.chartDesc) || !/see all 15 counties/i.test(got.chartDesc)) fail(`labels ${width}: chart's accessible description must say "not live grants" and point to the "See all 15 counties" table ("${got.chartDesc}")`);
+    if (!got.captionIsCaption) fail(`table ${width}: the test-run label is not the table's <caption>`);
+    if (got.colHeaders.some((h) => h.scope !== 'col')) fail(`table ${width}: every column header needs scope="col"`);
+    if (!got.rowHeaders.every(Boolean)) fail(`table ${width}: every county cell must be <th scope="row">`);
+    if ([got.colHeaders[1]?.align, got.colHeaders[3]?.align, ...got.numAlign].some((a) => a !== 'right')) fail(`table ${width}: numeric columns and their headers must be right-aligned`);
+    // One number per step in the markup itself (textContent, so CSS can't hide a doubled "011").
+    if (JSON.stringify(got.stepNums) !== JSON.stringify(['1', '2', '3', '4'])) fail(`steps ${width}: step numbers are ${JSON.stringify(got.stepNums)}, want 1-4 once each`);
+    if (!got.tabular) fail(`numbers ${width}: chart values and table figures must use tabular-nums`);
     if (!/test run/i.test(got.caption) || !/not live grants/i.test(got.caption)) fail(`labels ${width}: table caption lacks "test run" + "not live grants"`);
     const dupes = await page.evaluate(() => {
       const seen = new Map();
@@ -473,7 +562,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     await ctx.close();
   }
 
-  // 7. "Read the full method" lands on the details group; with JS it opens the method (and the table on wide screens).
+  // 7. "Read the method and all 15 counties" lands on the details group; with JS it opens both, at every width.
   for (const [width, js] of [[1440, true], [390, true], [390, false]]) {
     const { ctx, page } = await newPage({ width, js, reducedMotion: 'reduce' });
     await page.goto(BASE + '/');
@@ -491,7 +580,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     sp[`methodLink-${width}-${js ? 'js' : 'nojs'}`] = r;
     if (r.hash !== '#index-details' || r.top < r.header - 1 || r.top > r.vh) fail(`method link ${width} ${js ? 'JS' : 'no-JS'}: did not land on the details (${JSON.stringify(r)})`);
     if (js && !r.method) fail(`method link ${width}: "How the score works" not opened`);
-    if (js && width === 1440 && !r.counties) fail('method link 1440: "See all 15 counties" not opened');
+    if (js && !r.counties) fail(`method link ${width}: "See all 15 counties" not opened`);
     if (r.privacy) fail(`method link ${width}: also opened the footer's Privacy section`);
     await ctx.close();
   }

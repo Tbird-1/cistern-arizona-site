@@ -3,25 +3,30 @@
 //     no donate calls to action or tax-deductible wording outside that notice;
 //     DONATIONS_ENABLED is false.
 //  2. Privacy: no third-party URLs in src/href/action attributes.
-//  3. Inventory: every [PLACEHOLDER] on the site, so the owner gets a complete list.
+//  3. Placeholders: the missing facts listed in src/config/site.ts (PLACEHOLDERS). Each unfilled
+//     one must render as its [marker] (and every marker on the site must be in that list), so the
+//     owner's list is complete. Unfilled ones are warnings; PLACEHOLDERS_STRICT=1 (right before
+//     launch, decision D12) makes them failures. The old "[PLACEHOLDER: …]" form is not allowed.
 // Usage: node scripts/gate/check-built.mjs   (exit 1 on any failure)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { builtPages, visibleText, REPORT_DIR } from './pages.mjs';
 
-const configSrc = readFileSync(new URL('../../src/config.ts', import.meta.url), 'utf8');
+const CONFIG = 'src/config/site.ts';
+const configSrc = readFileSync(new URL('../../' + CONFIG, import.meta.url), 'utf8');
+const { PLACEHOLDERS } = await import('../../' + CONFIG);
 const NOTICE = configSrc.match(/LEGAL_NOTICE =\s*'([^']+)'/)?.[1];
 const problems = [];
 
-if (!NOTICE) problems.push('could not read LEGAL_NOTICE from src/config.ts');
+if (!NOTICE) problems.push(`could not read LEGAL_NOTICE from ${CONFIG}`);
 if (!/export const DONATIONS_ENABLED = false as const;/.test(configSrc)) {
-  problems.push('src/config.ts: DONATIONS_ENABLED is not `false as const`');
+  problems.push(`${CONFIG}: DONATIONS_ENABLED is not \`false as const\``);
 }
 
 // Origins a page may reference. The site's own canonical/OG host is allowed.
 const site = process.env.SITE_URL || 'https://cistern-arizona.example';
 const ALLOWED_ORIGINS = new Set([new URL(site).origin, 'http://www.w3.org']);
 
-const placeholders = new Map();
+const markersOnPages = new Map(); // name -> Set of page paths
 const pages = builtPages();
 if (!pages.length) problems.push('no built pages found; run `npm run build` first');
 
@@ -52,11 +57,18 @@ for (const { file, path } of pages) {
     }
   }
 
-  // 3. Placeholder inventory.
-  for (const m of visibleText(html).matchAll(/\[PLACEHOLDER[^\]]*\]/g)) {
-    if (!placeholders.has(m[0])) placeholders.set(m[0], new Set());
-    placeholders.get(m[0]).add(path);
+  // 3. Placeholder markers rendered on this page (components/Fact.astro).
+  for (const m of html.matchAll(/<span class="todo"[^>]*data-placeholder="([^"]+)"[^>]*>([\s\S]*?)<\/span>/g)) {
+    const p = PLACEHOLDERS.find((x) => x.name === m[1]);
+    if (!p) problems.push(`${path}: marker for "${m[1]}", which is not in PLACEHOLDERS in ${CONFIG}`);
+    else if (p.value !== null) problems.push(`${path}: ${m[1]} is filled in but still renders as a marker`);
+    else if (visibleText(m[2]) !== `[${p.marker}]`) problems.push(`${path}: ${m[1]} renders as "${visibleText(m[2])}", want "[${p.marker}]"`);
+    if (!markersOnPages.has(m[1])) markersOnPages.set(m[1], new Set());
+    markersOnPages.get(m[1]).add(path);
   }
+  // Loose brackets outside the config (the retired "[PLACEHOLDER: …]" form, or a hand-typed "[TODO]").
+  const loose = visibleText(html.replace(/<span class="todo"[^>]*>[\s\S]*?<\/span>/g, ' ')).match(/\[(PLACEHOLDER|TODO|TBD)[^\]]*\]/gi);
+  for (const t of loose || []) problems.push(`${path}: "${t}" is typed into the page; put the fact in ${CONFIG} instead`);
 }
 
 // 4. Waitlist honesty: with no provider configured at build time, the home page must say
@@ -74,13 +86,21 @@ for (const { file, path } of pages) {
   }
 }
 
+// 5. Every unfilled fact in the config shows up on the site (else the sentence that needs it is gone).
+const strict = process.env.PLACEHOLDERS_STRICT === '1';
+const inventory = PLACEHOLDERS.map((p) => ({ name: p.name, marker: `[${p.marker}]`, filled: p.value !== null, usedIn: p.usedIn, pages: [...(markersOnPages.get(p.name) || [])] }));
+const unfilled = inventory.filter((p) => !p.filled);
+for (const p of unfilled) {
+  if (!p.pages.length) problems.push(`${p.name} is unfilled but its marker is on no page (${p.usedIn})`);
+  if (strict) problems.push(`${p.name} is not filled in (${CONFIG}); PLACEHOLDERS_STRICT=1`);
+}
+
 mkdirSync(REPORT_DIR, { recursive: true });
-const inventory = [...placeholders].map(([text, where]) => ({ text, pages: [...where] }));
 writeFileSync(REPORT_DIR + 'placeholders.json', JSON.stringify(inventory, null, 2));
 
 console.log(`check-built: ${pages.length} page(s): ${pages.map((p) => p.path).join(', ')}`);
-console.log(`check-built: ${inventory.length} distinct placeholder(s)`);
-for (const p of inventory) console.log(`  - ${p.text}  (${p.pages.join(', ')})`);
+console.log(`check-built: ${unfilled.length} of ${inventory.length} placeholder(s) in ${CONFIG} not filled in yet`);
+for (const p of unfilled) console.log(`  WARNING ${p.marker}  ${p.name}: ${p.usedIn}  (${p.pages.join(', ') || 'not on any page'})`);
 if (problems.length) {
   console.error(`check-built: ${problems.length} problem(s)\n- ` + problems.join('\n- '));
   process.exit(1);

@@ -1,59 +1,62 @@
 /*
- * Design tokens. Light values are from CLAUDE.md and the approved drafts.
- * Dark values share the same semantic names (CLAUDE.md: "near-black teal ground,
- * off-white ink, a brighter teal accent that passes WCAG AA").
- * scripts/gate/contrast.mjs checks every pair listed there, in both themes.
+ * Design tokens: the only place in the site where color values are written down
+ * (CLAUDE.md, design system updated 2026-12-01, owner decision D10).
+ * Light: soft low-saturation blue ground, white surfaces, navy ink, a steady blue accent.
+ * Dark: deep navy ground, slightly lighter navy surfaces, off-white ink, a brighter blue accent.
+ * scripts/gate/contrast.mjs checks every pair the site uses, in both themes, and
+ * that the two dark blocks below stay identical. Base.astro and scripts/og-image.mjs
+ * read --ground (theme-color) and the brand colors from this file.
  */
 
 :root {
   color-scheme: light;
 
-  /* Color: light (CLAUDE.md) */
-  --ground: #f7f4ef;
+  /* Color: light */
+  --ground: #eef3f9;
   --surface: #ffffff;
-  --ink: #17262b;
-  --muted: #3e4f54;
-  --caption: #4a5a5f;
-  --border: #e4dccf;
-  --border-strong: #cfc4b2; /* card hover border, from the desktop draft */
-  --primary: #0e5a5f;
-  --primary-hover: #0a474b;
+  --ink: #14233a;
+  --muted: #3b4a5f;
+  --caption: #4a586c;
+  --border: #d3dce8;
+  --border-strong: #b3c1d3; /* hovered cards, timeline rail */
+  --primary: #1f4e8c;
+  --primary-hover: #183e70;
   --on-primary: #ffffff;
-  --on-primary-muted: #e3eeec; /* body text on the teal waitlist band (draft) */
-  /* Full-width waitlist band. Light: the primary teal. Dark: a deep teal, so the
-     bright dark-theme accent stays on buttons and links, not a whole section. */
-  --band: #0e5a5f;
+  --tint: #e1eaf5;
+  --on-tint: #1f2f45; /* body text on the "Why Cistern?" panel and notices */
+  /* Full-width waitlist band: the deep accent blue, so it still reads as a band. */
+  --band: #1b4373;
   --on-band: #ffffff;
-  --on-band-muted: #e3eeec;
-  --tint: #e3eeec;
-  --on-tint: #22363b; /* "Why Cistern" body text on tint (draft) */
-  --bar-track: #eee8de;
-  --link: #0e5a5f;
-  --link-hover: #093e42; /* draft a:hover */
-  /*
-   * Draft field border #B9C4C2 is 1.79:1 on white, below the 3:1 that WCAG 1.4.11
-   * requires for form-control boundaries. Darkened to the same hue family.
-   */
-  --field-border: #7f8e8c;
-  --focus-ring: #0e5a5f;
-  --error: #b42318; /* form error border and text */
+  --on-band-muted: #d7e2f0;
+  --bar-fill: #1f4e8c;
+  --bar-track: #d6e0ec;
+  --link: #1f4e8c;
+  --link-hover: #183e70;
+  --field-border: #738398; /* 3:1 against the surface (WCAG 1.4.11) */
+  --focus-ring: #1f4e8c;
+  --error: #b42318; /* invalid field border */
   --error-text: #b42318;
   --error-tint: #fdeceb;
-  --timeline-rail: #cfe0de; /* decorative connector on the phone timeline (draft) */
-  --scrim: rgb(23 38 43 / 0.45);
-  --shadow-card: 0 14px 30px rgb(23 38 43 / 0.08);
-  --shadow-primary: 0 8px 20px rgb(14 90 95 / 0.25);
-  --shadow-sheet: 0 20px 48px rgb(23 38 43 / 0.2);
-  --field-glow: rgb(14 90 95 / 0.18);
+  --scrim: rgb(20 35 58 / 0.45); /* dimmed backdrop behind the phone menu */
 
-  /* Type */
+  /* Type: Archivo headings, Public Sans body, nothing else */
   --font-heading: 'Archivo Variable', 'Archivo Fallback', system-ui, sans-serif;
   --font-body: 'Public Sans Variable', 'Public Sans Fallback', system-ui, sans-serif;
-  --measure: 66ch; /* lands body copy in the 55–75 character range */
+  --measure: 31em; /* about 60–70 characters per line in Public Sans (a ch is a wide "0", so 66ch held ~87) */
+
+  /* Type scale (one set of sizes used everywhere) */
+  --step--1: 0.875rem; /* 14px: captions, help text, footer, table */
+  --step-0: 1rem; /* 16px: body */
+  --step-1: 1.125rem; /* 18px: lead paragraphs, card titles on phones */
+  --step-2: 1.3125rem; /* 21px: card and step titles */
+  --step-3: clamp(1.5rem, 1.2rem + 1vw, 1.75rem); /* 24–28px: small headings */
+  --step-4: clamp(1.875rem, 1.4rem + 2vw, 2.5rem); /* 30–40px: section titles */
+  --step-5: clamp(2.5rem, 1.6rem + 4vw, 4rem); /* 40–64px: the hero headline */
 
   /* Space: 8 px scale (plus a 4 px half-step for tight inline gaps) */
   --space-0-5: 4px;
   --space-1: 8px;
+  --space-1-5: 12px;
   --space-2: 16px;
   --space-3: 24px;
   --space-4: 32px;
@@ -64,10 +67,8 @@
   --space-10: 80px;
   --space-11: 88px;
 
-  /* Radii (CLAUDE.md: 8 / 14 / 16) */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 16px;
+  /* One corner radius across the site */
+  --radius: 6px;
 
   /* Layout */
   --max-width: 1160px;
@@ -75,7 +76,7 @@
   --touch: 44px;
   --header-h: 80px; /* sticky header; anchors land below it */
 
-  /* Motion (CLAUDE.md: 150–250 ms small, 300–500 ms large, ease-out) */
+  /* Motion (150–250 ms small, 300–500 ms large, ease-out) */
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-slow: 250ms;
@@ -87,70 +88,60 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --ground: #0c1a1c;
-    --surface: #12252a;
-    --ink: #eef3f1;
-    --muted: #b9c8c7;
-    --caption: #a7b8b7;
-    --border: #26393d;
-    --border-strong: #3a5156;
-    --primary: #5fc3bd;
-    --primary-hover: #82d3ce;
-    --on-primary: #062a2c;
-    --on-primary-muted: #0d3b3e;
-    --band: #103c3f;
-    --on-band: #eef3f1;
-    --on-band-muted: #c9dbd9;
-    --tint: #16353a;
-    --on-tint: #d5e3e1;
-    --bar-track: #23383c;
-    --link: #74cdc7;
-    --link-hover: #9adfda;
-    --field-border: #6d8487;
-    --focus-ring: #74cdc7;
+    --ground: #0f1b2d;
+    --surface: #16263b;
+    --ink: #eaf0f7;
+    --muted: #b7c3d2;
+    --caption: #a5b2c3;
+    --border: #27384f;
+    --border-strong: #3a4e6a;
+    --primary: #7db0f7;
+    --primary-hover: #a2c7fa;
+    --on-primary: #0b1a2e;
+    --tint: #1b2f4a;
+    --on-tint: #d3deeb;
+    --band: #173459;
+    --on-band: #eaf0f7;
+    --on-band-muted: #c6d4e6;
+    --bar-fill: #7db0f7;
+    --bar-track: #2a3d57;
+    --link: #8dbbf9;
+    --link-hover: #b0d0fb;
+    --field-border: #6c7f98;
+    --focus-ring: #8dbbf9;
     --error: #f29b92;
     --error-text: #f6aea7;
-    --error-tint: #3a2124;
-    --timeline-rail: #2c4a4e;
+    --error-tint: #3b2230;
     --scrim: rgb(0 0 0 / 0.6);
-    --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);
-    --shadow-primary: 0 8px 20px rgb(0 0 0 / 0.4);
-    --shadow-sheet: 0 20px 48px rgb(0 0 0 / 0.5);
-    --field-glow: rgb(95 195 189 / 0.25);
   }
 }
 
 /* Dark chosen with the toggle (same values as above, kept in sync by the contrast script). */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ground: #0c1a1c;
-  --surface: #12252a;
-  --ink: #eef3f1;
-  --muted: #b9c8c7;
-  --caption: #a7b8b7;
-  --border: #26393d;
-  --border-strong: #3a5156;
-  --primary: #5fc3bd;
-  --primary-hover: #82d3ce;
-  --on-primary: #062a2c;
-  --on-primary-muted: #0d3b3e;
-  --band: #103c3f;
-  --on-band: #eef3f1;
-  --on-band-muted: #c9dbd9;
-  --tint: #16353a;
-  --on-tint: #d5e3e1;
-  --bar-track: #23383c;
-  --link: #74cdc7;
-  --link-hover: #9adfda;
-  --field-border: #6d8487;
-  --focus-ring: #74cdc7;
+  --ground: #0f1b2d;
+  --surface: #16263b;
+  --ink: #eaf0f7;
+  --muted: #b7c3d2;
+  --caption: #a5b2c3;
+  --border: #27384f;
+  --border-strong: #3a4e6a;
+  --primary: #7db0f7;
+  --primary-hover: #a2c7fa;
+  --on-primary: #0b1a2e;
+  --tint: #1b2f4a;
+  --on-tint: #d3deeb;
+  --band: #173459;
+  --on-band: #eaf0f7;
+  --on-band-muted: #c6d4e6;
+  --bar-fill: #7db0f7;
+  --bar-track: #2a3d57;
+  --link: #8dbbf9;
+  --link-hover: #b0d0fb;
+  --field-border: #6c7f98;
+  --focus-ring: #8dbbf9;
   --error: #f29b92;
   --error-text: #f6aea7;
-  --error-tint: #3a2124;
-  --timeline-rail: #2c4a4e;
+  --error-tint: #3b2230;
   --scrim: rgb(0 0 0 / 0.6);
-  --shadow-card: 0 14px 30px rgb(0 0 0 / 0.35);
-  --shadow-primary: 0 8px 20px rgb(0 0 0 / 0.4);
-  --shadow-sheet: 0 20px 48px rgb(0 0 0 / 0.5);
-  --field-glow: rgb(95 195 189 / 0.25);
 }

@@ -46,35 +46,49 @@ export function ratio(a, b) {
 const TEXT = 4.5;
 const UI = 3;
 const PAIRS = [
-  ['ink', 'ground', TEXT, 'body text on page'],
-  ['ink', 'surface', TEXT, 'body text on white sections/cards'],
-  ['ink', 'tint', TEXT, 'heading on "Why Cistern" panel'],
-  ['muted', 'ground', TEXT, 'secondary text on page'],
-  ['muted', 'surface', TEXT, 'secondary text on cards'],
-  ['caption', 'ground', TEXT, 'captions/footer on page'],
-  ['caption', 'surface', TEXT, 'captions in figure/form'],
-  ['on-tint', 'tint', TEXT, '"Why Cistern" body'],
-  ['primary', 'ground', TEXT, 'eyebrow text on page'],
-  ['primary', 'surface', TEXT, 'step numbers on white'],
-  ['link', 'ground', TEXT, 'links on page'],
-  ['link', 'surface', TEXT, 'links on white'],
-  ['link-hover', 'ground', TEXT, 'hovered links on page'],
-  ['link-hover', 'surface', TEXT, 'hovered links on white'],
-  ['on-primary', 'primary', TEXT, 'primary button label / waitlist heading'],
+  // Body text, headings and the county table
+  ['ink', 'ground', TEXT, 'body text and headings on the page'],
+  ['ink', 'surface', TEXT, 'text on cards, the chart panel and the county table'],
+  ['ink', 'tint', TEXT, '"Why Cistern?" heading on the tint panel'],
+  ['muted', 'ground', TEXT, 'secondary text on the page'],
+  ['muted', 'surface', TEXT, 'secondary text on cards; table column headers'],
+  ['muted', 'tint', TEXT, 'secondary text on the tint panel'],
+  ['caption', 'ground', TEXT, 'small labels and footer text on the page'],
+  ['caption', 'surface', TEXT, 'chart note, table caption, form help text'],
+  ['caption', 'tint', TEXT, 'captions on the tint panel'],
+  ['on-tint', 'tint', TEXT, '"Why Cistern?" body and form notices'],
+  ['primary', 'ground', TEXT, 'accent text (step numbers, current nav link) on the page'],
+  ['primary', 'surface', TEXT, 'accent text on cards'],
+  ['primary', 'tint', TEXT, 'current menu item on a hovered (tint) row'],
+  // Links
+  ['link', 'ground', TEXT, 'links on the page'],
+  ['link', 'surface', TEXT, 'links on cards'],
+  ['link-hover', 'ground', TEXT, 'hovered links on the page'],
+  ['link-hover', 'surface', TEXT, 'hovered links on cards'],
+  // Buttons
+  ['on-primary', 'primary', TEXT, 'primary button label; phone timeline numbers'],
   ['on-primary', 'primary-hover', TEXT, 'hovered primary button label'],
+  ['primary', 'ground', UI, 'primary button boundary on the page'],
+  ['primary', 'surface', UI, 'primary button boundary on the form card'],
+  ['ink', 'ground', UI, 'secondary button outline'],
+  ['ground', 'ink', TEXT, 'secondary button hover (inverted)'],
+  // Waitlist band
   ['on-band', 'band', TEXT, 'waitlist band heading'],
   ['on-band-muted', 'band', TEXT, 'waitlist band body text'],
-  ['on-band', 'band', UI, 'focus ring on waitlist band (outline uses --on-band there)'],
-  ['ground', 'ink', TEXT, 'secondary button hover (inverted)'],
+  ['on-band', 'band', UI, 'focus ring on the waitlist band (outline uses --on-band there)'],
+  // Index bars (bar vs track and vs the panel; the number beside each bar is ink text)
+  ['bar-fill', 'bar-track', UI, 'bar fill against its track'],
+  ['bar-fill', 'surface', UI, 'bar fill against the chart panel'],
+  // Form
   ['field-border', 'surface', UI, 'form field boundary'],
+  ['primary', 'surface', UI, 'focused form field border'],
   ['error-text', 'surface', TEXT, 'inline form error text'],
   ['error', 'surface', UI, 'invalid field border'],
   ['ink', 'error-tint', TEXT, 'form error notice'],
-  ['caption', 'tint', TEXT, 'captions on tint'],
-  ['focus-ring', 'ground', UI, 'focus ring on page'],
-  ['focus-ring', 'surface', UI, 'focus ring on white'],
-  ['focus-ring', 'tint', UI, 'focus ring on tint panel'],
-  ['ink', 'ground', UI, 'secondary button outline'],
+  // Focus rings
+  ['focus-ring', 'ground', UI, 'focus ring on the page'],
+  ['focus-ring', 'surface', UI, 'focus ring on cards, the table and the form'],
+  ['focus-ring', 'tint', UI, 'focus ring on the tint panel and hovered rows'],
 ];
 
 const rows = [];

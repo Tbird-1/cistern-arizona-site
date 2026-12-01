@@ -2,32 +2,49 @@
 /**
  * Footer: the in-formation notice (required on every page, verbatim), contact,
  * and an expandable "Privacy" section about what the waitlist stores and why.
- * The privacy text is new copy for owner approval; facts we don't have are placeholders.
+ * Facts we don't have yet come from src/config/site.ts and show as [markers] (D12).
+ * The Privacy text follows the build: it says nothing is saved while signups are closed.
  */
-import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../config';
+import Fact from './Fact.astro';
+import { COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../config/site';
+import { isWaitlistLive } from '../lib/waitlist';
+
+const live = isWaitlistLive(process.env);
 ---
 
 <footer class="site-footer">
   <div class="container footer-inner">
     <p class="legal" data-legal-notice>{LEGAL_NOTICE}</p>
-    <p class="contact">Contact: {CONTACT_EMAIL} · © {COPYRIGHT_YEAR} {SITE_NAME}</p>
+    <p class="contact">
+      Contact: <Fact name="CONTACT_EMAIL" href={(v) => `mailto:${v}`} />
+      <span class="copyright">© {COPYRIGHT_YEAR} {SITE_NAME}</span>
+    </p>
 
     <details class="privacy" data-details="privacy">
       <summary>Privacy</summary>
       <div class="privacy-body">
         <p>
-          The waitlist form asks for your email address and how you're interested and, if you choose, your name and
+          The waitlist form asks for your email address and how you're interested, and, if you choose, your name and
           ZIP code. We use your email only to write to you about Cistern Arizona. Your name, ZIP code and interest
-          help us understand who is joining and from where in Arizona.
+          help us understand who is joining and where in Arizona they live.
         </p>
+        {
+          live ? (
+            <p>
+              Your details are kept by our email provider, <Fact name="EMAIL_PROVIDER" />, for{' '}
+              <Fact name="RETENTION_PERIOD" />. Every email we send has an unsubscribe link.
+            </p>
+          ) : (
+            <p>
+              Signups aren't open yet, so the form saves nothing today. Once they open, your details will be kept by
+              our email provider, <Fact name="EMAIL_PROVIDER" />, for <Fact name="RETENTION_PERIOD" />. Every email
+              we send will have an unsubscribe link.
+            </p>
+          )
+        }
         <p>
-          Signups aren't open yet, so the form doesn't save anything today. Once they open, your details will be
-          kept by our email provider, [PLACEHOLDER: email provider], for [PLACEHOLDER: retention period]. Every email
-          we send will have an unsubscribe link.
-        </p>
-        <p>
-          This site has no analytics, no tracking and no advertising. It only remembers your light or dark theme
-          choice, in your own browser.
+          This site sets no cookies and has no analytics, tracking or advertising. The only thing it remembers is your
+          light or dark theme choice, stored in your own browser.
         </p>
       </div>
     </details>
@@ -37,7 +54,7 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
 <style>
   .site-footer {
     color: var(--caption);
-    font-size: 0.875rem;
+    font-size: var(--step--1);
     line-height: 1.6;
   }
 
@@ -53,6 +70,10 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
     margin: 0;
   }
 
+  .copyright {
+    display: block;
+  }
+
   .legal {
     flex: 1 1 520px;
     max-width: var(--measure);
@@ -65,7 +86,7 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   summary {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-1);
     min-height: var(--touch);
     font-weight: 600;
     color: var(--ink);
@@ -93,9 +114,9 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   .privacy-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-1-5);
     max-width: var(--measure);
-    padding-top: 4px;
+    padding-top: var(--space-0-5);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -105,12 +126,8 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   }
 
   @media (max-width: 599px) {
-    .site-footer {
-      font-size: 0.8125rem;
-    }
-
     .footer-inner {
-      gap: 12px;
+      gap: var(--space-1-5);
       padding-block: var(--space-4) var(--space-5);
     }
   }
