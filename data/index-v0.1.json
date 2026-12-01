@@ -1,0 +1,117 @@
+{
+  "index": "Arizona Needs Index",
+  "version": "0.1",
+  "category": "Food security",
+  "status": "Test run, not live grants",
+  "test_pool_usd": 100000,
+  "minimum_grant_usd": 500,
+  "rural_set_aside": 0.1,
+  "source": "U.S. Census SAIPE poverty estimates; USDA ERS RUCC and persistent poverty",
+  "counties": [
+    {
+      "county": "Apache",
+      "severity": 100.0,
+      "rural": true,
+      "grant_before_minimum": 7932,
+      "grant": 7906
+    },
+    {
+      "county": "Navajo",
+      "severity": 76.9,
+      "rural": true,
+      "grant_before_minimum": 8717,
+      "grant": 8688
+    },
+    {
+      "county": "Santa Cruz",
+      "severity": 64.2,
+      "rural": true,
+      "grant_before_minimum": 2871,
+      "grant": 2862
+    },
+    {
+      "county": "La Paz",
+      "severity": 48.2,
+      "rural": true,
+      "grant_before_minimum": 774,
+      "grant": 771
+    },
+    {
+      "county": "Gila",
+      "severity": 44.9,
+      "rural": true,
+      "grant_before_minimum": 2336,
+      "grant": 2328
+    },
+    {
+      "county": "Graham",
+      "severity": 36.4,
+      "rural": true,
+      "grant_before_minimum": 1533,
+      "grant": 1528
+    },
+    {
+      "county": "Mohave",
+      "severity": 27.0,
+      "rural": false,
+      "grant_before_minimum": 4277,
+      "grant": 4263
+    },
+    {
+      "county": "Yuma",
+      "severity": 22.0,
+      "rural": false,
+      "grant_before_minimum": 3752,
+      "grant": 3740
+    },
+    {
+      "county": "Coconino",
+      "severity": 20.3,
+      "rural": false,
+      "grant_before_minimum": 2736,
+      "grant": 2727
+    },
+    {
+      "county": "Cochise",
+      "severity": 18.5,
+      "rural": false,
+      "grant_before_minimum": 2024,
+      "grant": 2017
+    },
+    {
+      "county": "Greenlee",
+      "severity": 15.0,
+      "rural": true,
+      "grant_before_minimum": 171,
+      "grant": 500
+    },
+    {
+      "county": "Pima",
+      "severity": 13.8,
+      "rural": false,
+      "grant_before_minimum": 14670,
+      "grant": 14622
+    },
+    {
+      "county": "Yavapai",
+      "severity": 9.3,
+      "rural": false,
+      "grant_before_minimum": 2746,
+      "grant": 2737
+    },
+    {
+      "county": "Maricopa",
+      "severity": 3.9,
+      "rural": false,
+      "grant_before_minimum": 41574,
+      "grant": 41436
+    },
+    {
+      "county": "Pinal",
+      "severity": 2.2,
+      "rural": false,
+      "grant_before_minimum": 3888,
+      "grant": 3875
+    }
+  ]
+}
