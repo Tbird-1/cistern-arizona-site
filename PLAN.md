@@ -29,7 +29,7 @@
 | D4 | Buttondown is the likely provider. I won't create an account or a key; placeholders are fine. |
 | D5 | Phone-draft copy on small screens, **except for the nav label** (see D9). |
 | D6 | The two promises that can't be backed up yet are worded as commitments: "We'll publish our AI instructions" and "Every grant will be listed in a public ledger." |
-| D7 | Squash and merge. I never merge my own PR. |
+| D7 | Squash and merge, one PR per stage. **Changed 2026-11-30:** I may merge my own PR once the build and gate pass and the Vercel preview deployment is ready, then I check production. |
 | D8 | One scrolling page plus a 404. No `/index`, `/method` or `/about` pages, no privacy page, no county map, no page transitions. |
 | D9 | The nav label is "Our promises" at every width, including the phone menu. Your brief overrides the drafts' "Principles" and "What we promise" here. The section heading keeps the drafts' wording, "What we promise". |
 

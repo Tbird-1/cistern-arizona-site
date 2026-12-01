@@ -60,5 +60,5 @@ UI principles: clarity first, with one main action (join the waitlist) visible w
 ## Working agreement
 - Build order: tokens and layout (done, Stage 1) → the single page, complete with phone layout, motion, waitlist and 404 (Stage 2) → launch (Stage 3). See `PLAN.md`.
 - Every stage passes the quality gate (`npm run gate`) before its pull request opens.
-- Small commits with clear messages. Open a pull request per stage with the Vercel preview link, screenshots at 390 px and 1440 px, and the gate results. Never merge your own pull request; the owner approves and merges.
+- Small commits with clear messages. Open a pull request per stage with the Vercel preview link, screenshots at 390 px and 1440 px, and the gate results. Claude may merge its own pull request (owner decision, 2026-11-30), but only with squash and merge, one PR per stage, and only after the build and the quality gate pass and the Vercel preview deployment is ready. After merging, check that production loads.
 - Ask before adding any paid service, analytics or tracking. No third-party tracking scripts by default.
