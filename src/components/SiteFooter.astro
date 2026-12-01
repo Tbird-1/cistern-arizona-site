@@ -37,7 +37,7 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
 <style>
   .site-footer {
     color: var(--caption);
-    font-size: 0.875rem;
+    font-size: var(--step--1);
     line-height: 1.6;
   }
 
@@ -65,7 +65,7 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   summary {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-1);
     min-height: var(--touch);
     font-weight: 600;
     color: var(--ink);
@@ -93,9 +93,9 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   .privacy-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-1-5);
     max-width: var(--measure);
-    padding-top: 4px;
+    padding-top: var(--space-0-5);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -105,12 +105,8 @@ import { CONTACT_EMAIL, COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../confi
   }
 
   @media (max-width: 599px) {
-    .site-footer {
-      font-size: 0.8125rem;
-    }
-
     .footer-inner {
-      gap: 12px;
+      gap: var(--space-1-5);
       padding-block: var(--space-4) var(--space-5);
     }
   }

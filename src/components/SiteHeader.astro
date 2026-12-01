@@ -109,7 +109,7 @@ const SECTIONS = [
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-1-5);
     min-height: var(--touch);
     margin-right: auto;
     color: var(--ink);
@@ -123,7 +123,7 @@ const SECTIONS = [
   .wordmark {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: 1.25rem;
+    font-size: var(--step-2);
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
@@ -137,23 +137,40 @@ const SECTIONS = [
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.9375rem;
+    font-size: var(--step--1);
     font-weight: 500;
   }
 
   .nav-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     min-height: var(--touch);
     color: var(--ink);
     text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 0 2px no-repeat;
+  }
+
+  /* Hover underline: a thin rule that slides in from the left. */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
   }
 
   .nav-link:hover,
   .nav-link:focus-visible {
     color: var(--ink);
-    background-size: 100% 2px;
+  }
+
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
   }
 
   .nav-link[aria-current='true'] {
@@ -167,7 +184,6 @@ const SECTIONS = [
     bottom: 6px;
     width: 1px;
     height: 2px;
-    border-radius: 1px;
     background: var(--primary);
     opacity: 0;
     transform-origin: left;
@@ -180,7 +196,11 @@ const SECTIONS = [
 
   @media (prefers-reduced-motion: no-preference) {
     .nav-link {
-      transition: background-size var(--dur-slow) var(--ease-out), color var(--dur-base) ease-out;
+      transition: color var(--dur-base) ease-out;
+    }
+
+    .nav-link::after {
+      transition: transform var(--dur-slow) var(--ease-out);
     }
 
     .nav-indicator {
@@ -217,7 +237,7 @@ const SECTIONS = [
     justify-content: center;
     padding: 0;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--ink);
     cursor: pointer;
@@ -249,7 +269,7 @@ const SECTIONS = [
 
     .header-cta-compact {
       display: inline-flex;
-      padding-inline: 16px;
+      padding-inline: var(--space-2);
     }
 
     :global(.js) .menu-button {
@@ -266,7 +286,7 @@ const SECTIONS = [
       flex-wrap: wrap;
       gap: 0 var(--space-3);
       margin: 0;
-      padding-block: 4px;
+      padding-block: var(--space-0-5);
       list-style: none;
     }
 
@@ -280,11 +300,11 @@ const SECTIONS = [
 
   @media (max-width: 599px) {
     .wordmark {
-      font-size: 1.125rem;
+      font-size: var(--step-1);
     }
 
     .brand {
-      gap: 8px;
+      gap: var(--space-1);
     }
 
     .brand :global(.brand-logo) {
@@ -295,7 +315,7 @@ const SECTIONS = [
 
   @media (max-width: 349px) {
     .wordmark {
-      font-size: 1rem;
+      font-size: var(--step-0);
     }
   }
 
@@ -308,11 +328,10 @@ const SECTIONS = [
     max-height: calc(100dvh - 16px);
     margin: 0 auto;
     padding: 0;
-    border: 0;
-    border-radius: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     background: var(--ground);
     color: var(--ink);
-    box-shadow: var(--shadow-sheet);
     overflow: auto;
   }
 
@@ -321,7 +340,7 @@ const SECTIONS = [
   }
 
   .menu-inner {
-    padding: 12px;
+    padding: var(--space-1-5);
   }
 
   .menu-top {
@@ -337,11 +356,11 @@ const SECTIONS = [
 
   .menu-item {
     display: block;
-    padding: 14px 16px;
-    border-radius: 10px;
+    padding: var(--space-1-5) var(--space-2);
+    border-radius: var(--radius);
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: 1.5rem;
+    font-size: var(--step-3);
     color: var(--ink);
     text-decoration: none;
   }
@@ -356,16 +375,14 @@ const SECTIONS = [
   }
 
   .menu-theme {
-    padding: 8px 16px;
+    padding: var(--space-1) var(--space-2);
   }
 
   .menu-cta {
     display: flex;
     width: 100%;
-    margin-top: 12px;
-    padding: 16px;
-    border-radius: 10px;
-    font-size: 1.0625rem;
+    min-height: 52px;
+    margin-top: var(--space-1-5);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -378,20 +395,14 @@ const SECTIONS = [
     }
 
     .menu-item {
-      transition:
-        background-color var(--dur-base) ease-out,
-        padding-left var(--dur-slow) var(--ease-out);
-    }
-
-    .menu-item:hover {
-      padding-left: 24px;
+      transition: background-color var(--dur-base) ease-out;
     }
   }
 
   @keyframes sheet-drop {
     from {
       opacity: 0;
-      transform: translateY(-16px) scale(0.98);
+      transform: translateY(-8px);
     }
   }
 

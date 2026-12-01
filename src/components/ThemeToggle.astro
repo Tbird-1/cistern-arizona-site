@@ -33,7 +33,7 @@ const { showLabel = false } = Astro.props;
     justify-content: center;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--ink);
     cursor: pointer;
@@ -45,8 +45,8 @@ const { showLabel = false } = Astro.props;
 
   .theme-toggle.labelled {
     width: auto;
-    gap: 10px;
-    padding-inline: 14px;
+    gap: var(--space-1-5);
+    padding-inline: var(--space-2);
     font-weight: 600;
   }
 

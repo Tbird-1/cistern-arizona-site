@@ -5,9 +5,7 @@ import Copy from './Copy.astro';
 
 <section id="top" class="hero container" aria-labelledby="hero-title" tabindex="-1">
   <div class="hero-text">
-    <p class="eyebrow in d0">
-      <Copy wide="A nonprofit in formation · All 15 counties" narrow="In formation · All 15 counties" />
-    </p>
+    <p class="eyebrow in d0">A nonprofit in formation for all 15 Arizona counties</p>
     <h1 id="hero-title" class="in-move d1">Every dollar, sent where Arizona needs it most.</h1>
     <p class="lede in d2">
       <Copy
@@ -37,7 +35,7 @@ import Copy from './Copy.astro';
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-6);
-    padding-block: var(--space-11) 72px;
+    padding-block: var(--space-11) var(--space-10);
   }
 
   .hero-text {
@@ -46,48 +44,47 @@ import Copy from './Copy.astro';
   }
 
   .eyebrow {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-2);
   }
 
   h1 {
     margin: 0;
     font-weight: 800;
-    font-size: clamp(2.5rem, 6vw, 4.25rem);
-    line-height: 1.02;
+    font-size: var(--step-5);
+    line-height: 1.05;
     letter-spacing: -0.025em;
   }
 
   .lede {
-    max-width: 600px;
+    max-width: var(--measure);
     margin: var(--space-3) 0 0;
-    font-size: 1.25rem;
-    line-height: 1.55;
+    font-size: var(--step-1);
+    line-height: 1.6;
     color: var(--muted);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 36px;
+    gap: var(--space-1-5);
+    margin-top: var(--space-4);
   }
 
   .why {
     flex: 1 1 300px;
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--tint);
   }
 
   .why h2 {
-    margin: 0 0 12px;
-    font-size: 1.375rem;
+    margin: 0 0 var(--space-1-5);
+    font-size: var(--step-2);
     font-weight: 700;
   }
 
   .why p {
     margin: 0;
-    font-size: 1.0625rem;
     line-height: 1.6;
     color: var(--on-tint);
   }
@@ -98,29 +95,19 @@ import Copy from './Copy.astro';
       padding-block: var(--space-5) var(--space-6);
     }
 
-    .eyebrow {
-      margin-bottom: var(--space-2);
-    }
-
-    h1 {
-      font-size: 2.5rem;
-      line-height: 1.04;
-    }
-
     .lede {
-      margin-top: 18px;
-      font-size: 1.125rem;
+      margin-top: var(--space-2);
+      font-size: var(--step-0);
     }
 
     .actions {
       flex-direction: column;
-      gap: 10px;
-      margin-top: 28px;
+      gap: var(--space-1-5);
+      margin-top: var(--space-3);
     }
 
     .actions .btn {
       width: 100%;
-      border-radius: 10px;
     }
 
     .why {
@@ -129,11 +116,7 @@ import Copy from './Copy.astro';
 
     .why h2 {
       margin-bottom: var(--space-1);
-      font-size: 1.1875rem;
-    }
-
-    .why p {
-      font-size: 1rem;
+      font-size: var(--step-1);
     }
   }
 </style>
