@@ -1,6 +1,6 @@
 # Cistern Arizona website: build plan
 
-**v3 (2026-11-30): the site is now a single page.** This plan is waiting for the owner's OK and answers to Q1–Q3 (section 3). No code has been written yet.
+**v3 (2026-11-30): the site is now a single page. Approved by the owner, with Q1–Q3 accepted as recommended** (sticky header, a compact "Join" button in the phone header, and the Q3 commitment wording).
 **Source of truth:** `CLAUDE.md`. If CLAUDE.md and this plan ever disagree, CLAUDE.md wins.
 **Review:** an independent critic checked this version against the owner's brief. It found 1 blocker and 10 other issues, and all are addressed below.
 
