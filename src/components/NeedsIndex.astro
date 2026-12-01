@@ -441,7 +441,7 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-open-details]')) {
     link.addEventListener('click', () => {
       const wide = matchMedia('(min-width: 600px)').matches;
-      for (const d of document.querySelectorAll<HTMLDetailsElement>('[data-details]')) {
+      for (const d of document.querySelectorAll<HTMLDetailsElement>('#index-details [data-details]')) {
         if (d.dataset.details === 'method' || wide) d.open = true;
       }
     });

@@ -10,7 +10,10 @@
  * Nothing is stored and nothing leaves the site until the owner adds a provider key.
  */
 import Copy from './Copy.astro';
-import { MESSAGES, ROLES } from '../lib/waitlist';
+import { MESSAGES, ROLES, isWaitlistLive } from '../lib/waitlist';
+
+// Decided at build time from Vercel's environment variables; only this boolean is used.
+const live = isWaitlistLive(process.env);
 ---
 
 <section id="waitlist" class="waitlist" aria-labelledby="waitlist-title" tabindex="-1">
@@ -26,6 +29,16 @@ import { MESSAGES, ROLES } from '../lib/waitlist';
     </div>
 
     <div class="wl-card rv" data-waitlist>
+      {
+        !live && (
+          <div class="wl-notice wl-not-live" data-waitlist-not-live>
+            <p>
+              <strong>Signups aren't open yet.</strong> Until our email service is connected, this form doesn't save
+              anything you enter.
+            </p>
+          </div>
+        )
+      }
       <div id="joined" class="wl-state wl-success" role="status" tabindex="-1" data-state="joined">
         <h3>You're on the list.</h3>
         <p>Thank you. We'll email you when Cistern Arizona opens for giving.</p>
@@ -35,8 +48,8 @@ import { MESSAGES, ROLES } from '../lib/waitlist';
       </div>
       <div id="waitlist-error" class="wl-state wl-notice wl-error" role="alert" tabindex="-1" data-state="error">
         <p>
-          <strong>Something went wrong, and you're not on the list yet.</strong> Please check your email address and try
-          again.
+          <strong>Something went wrong, and you're not on the list yet.</strong> Please check your details and try again
+          in a few minutes.
         </p>
       </div>
 

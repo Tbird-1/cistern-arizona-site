@@ -45,6 +45,16 @@ export interface WaitlistResponse {
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; text(): Promise<string> }>;
 
 /** Messages shown under fields. Shared with the browser script so both paths say the same thing. */
+/**
+ * True only when a supported provider and its key are both set. The page reads this at
+ * build time to show the "signups aren't open yet" notice, so a redeploy is needed
+ * after the owner adds the key in Vercel. Only the boolean reaches the page, never the key.
+ */
+export function isWaitlistLive(env: WaitlistEnv): boolean {
+  const provider = (env.WAITLIST_PROVIDER || '').trim().toLowerCase();
+  return provider === 'buttondown' && (env.WAITLIST_API_KEY || '').trim() !== '';
+}
+
 export const MESSAGES = {
   email: 'Enter an email address, like name@example.com.',
   zip: 'Enter a 5-digit ZIP code, or leave it blank.',
@@ -136,9 +146,8 @@ export async function handleWaitlist(
   const { entry, errors } = validate(input);
   if (Object.keys(errors).length) return respond('invalid', wantsJson, errors);
 
-  const provider = (env.WAITLIST_PROVIDER || '').trim().toLowerCase();
+  if (!isWaitlistLive(env)) return respond('offline', wantsJson);
   const key = (env.WAITLIST_API_KEY || '').trim();
-  if (provider !== 'buttondown' || !key) return respond('offline', wantsJson);
 
   try {
     return respond(await sendToButtondown(entry, key, fetchImpl), wantsJson);

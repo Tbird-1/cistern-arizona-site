@@ -483,6 +483,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
       hash: location.hash,
       method: document.querySelector('[data-details="method"]').open,
       counties: document.querySelector('[data-details="counties"]').open,
+      privacy: document.querySelector('[data-details="privacy"]').open,
       top: document.getElementById('index-details').getBoundingClientRect().top,
       header: document.querySelector('header').getBoundingClientRect().bottom,
       vh: innerHeight,
@@ -491,6 +492,7 @@ for (const [os, saved] of [['light', 'dark'], ['dark', 'light']]) {
     if (r.hash !== '#index-details' || r.top < r.header - 1 || r.top > r.vh) fail(`method link ${width} ${js ? 'JS' : 'no-JS'}: did not land on the details (${JSON.stringify(r)})`);
     if (js && !r.method) fail(`method link ${width}: "How the score works" not opened`);
     if (js && width === 1440 && !r.counties) fail('method link 1440: "See all 15 counties" not opened');
+    if (r.privacy) fail(`method link ${width}: also opened the footer's Privacy section`);
     await ctx.close();
   }
 
