@@ -9,7 +9,9 @@
  */
 import Fact from './Fact.astro';
 import '../styles/bar-widths.css';
-import { counties, needsIndex, score, topCounties, usd } from '../data/needsIndex';
+import { counties, needsIndex, raisedCounties, score, topCounties, usd } from '../data/needsIndex';
+
+const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
 ---
 
 <section id="index" class="index container" aria-labelledby="index-title" tabindex="-1">
@@ -17,8 +19,8 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
     <h2 id="index-title" class="section-title rv">The Arizona Needs Index</h2>
     <p class="intro rv">
       Need is not spread evenly across Arizona. Our first test scores each county from 0 to 100 using Census poverty
-      data. Rural counties with long-term poverty score highest. The largest counties still receive the most money,
-      because more people there need help.
+      data. Rural counties with long-term poverty score highest. In the test, the largest counties still get the biggest
+      shares of the pool, because more people there need help.
     </p>
     <p class="method-link rv">
       <a href="#index-details" data-open-details>
@@ -73,13 +75,24 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
                     <th scope="row">{c.county}</th>
                     <td class="num">{score(c.severity)}</td>
                     <td>{c.rural ? 'Yes' : 'No'}</td>
-                    <td class="num">{usd(c.grant)}</td>
+                    <td class="num">
+                      {usd(c.grant)}
+                      {c.raisedToMinimum && <span class="unit"> (minimum)</span>}
+                    </td>
                   </tr>
                 ))
               }
             </tbody>
           </table>
         </div>
+        {
+          raisedCounties.length > 0 && (
+            <p class="source">
+              {raisedNames} {raisedCounties.length > 1 ? 'are' : 'is'} raised to the {usd(needsIndex.minimum_grant_usd)} minimum grant. The
+              other counties each give up a small part of the extra, in proportion to their amounts.
+            </p>
+          )
+        }
         <p class="source">Source: {needsIndex.source}, <Fact name="DATA_YEAR" />.</p>
       </div>
     </details>
@@ -92,13 +105,16 @@ import { counties, needsIndex, score, topCounties, usd } from '../data/needsInde
           poverty (15%) and rural status (15%).
         </p>
         <p>
-          In each grant round, 90% of the pool is shared by need score, and 10% is set aside for rural counties.
+          In the test run, and in each future grant round, 90% of the pool is shared by need score and 10% is set aside for rural counties.
         </p>
-        <p>The minimum grant is <span class="figure">{usd(needsIndex.minimum_grant_usd)}</span>.</p>
         <p>
-          When AI spots a new need in Arizona news, it can add a news adjustment to a county's share, capped at +10%.
+          The minimum grant is <span class="figure">{usd(needsIndex.minimum_grant_usd)}</span>. A county that would receive less is raised to the
+          minimum, and the extra is taken from the other counties in proportion to their amounts.
         </p>
-        <p>AI only flags possible needs; a person approves every flag, and a grants committee approves every grant.</p>
+        <p>
+          When we begin granting, AI will read Arizona news for new needs, and a flagged need can add a news adjustment to a county's share, capped at +10%. The test run uses no news adjustment.
+        </p>
+        <p>AI will only flag possible needs; a person will approve every flag, and a grants committee will approve every grant.</p>
       </div>
     </details>
   </div>
