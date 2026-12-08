@@ -23,11 +23,11 @@
     "ci": "npm run build && npm run typecheck && npm run lint && npm test && npm run check:built && npm run check:placeholders"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/sitemap": "^3.7.7",
     "@astrojs/vercel": "^11.0.22",
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/public-sans": "^5.3.0",
-    "astro": "^7.4.13"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -35,8 +35,8 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
-    "lighthouse": "^13.6.0",
-    "playwright": "^1.65.1",
+    "lighthouse": "^13.7.0",
+    "playwright": "^1.65.2",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.74.0",
     "typescript7": "npm:typescript@^7.0.2"
