@@ -21,7 +21,7 @@
  *  8. Field rules (validate): 422 with a message per field.
  *  9. No provider key: 503 "not open yet". Otherwise the provider call, with a timeout.
  *
- * Logging: one line per request with the outcome and status code only. Emails, names,
+ * Logging: one line per request with the outcome and status code, plus the provider's status or the error's type when a signup fails. Emails, names,
  * ZIP codes, roles, IP addresses and the key are never logged.
  *
  * Double opt-in: every adapter must make the person confirm by email (see email-provider.ts;
@@ -80,13 +80,15 @@ export interface WaitlistResponse {
   status: number;
   headers: Record<string, string>;
   body: string;
+  /** Why a signup failed. For the log line only; never sent to the visitor. */
+  reason?: string;
 }
 
 export interface HandlerOptions {
   /** The provider call. Defaults to the global fetch; tests pass a fake. */
   fetch?: FetchLike;
   timeoutMs?: number;
-  /** Receives one line per request: outcome and status code only. */
+  /** Receives one line per request: outcome, status code and, for a failed signup, the reason. */
   log?: (line: string) => void;
 }
 
@@ -274,7 +276,7 @@ export async function handleWaitlist(req: WaitlistRequest, env: WaitlistEnv, opt
   const log = opts.log || ((line: string) => console.info(line));
   const res = await decide(req, env, opts);
   const outcome = res.headers.location?.split('#')[1] || (res.body.startsWith('{') ? JSON.parse(res.body).outcome : 'refused');
-  log(`waitlist: ${outcome} ${res.status}`);
+  log(`waitlist: ${outcome} ${res.status}${res.reason ? ` (${res.reason})` : ''}`);
   return res;
 }
 
@@ -305,9 +307,10 @@ async function decide(req: WaitlistRequest, env: WaitlistEnv, opts: HandlerOptio
     const fetchImpl = opts.fetch || (fetch as unknown as FetchLike);
     const result = await chosen.provider.subscribe(entry, chosen.apiKey, fetchImpl, opts.timeoutMs ?? PROVIDER_TIMEOUT_MS);
     // 'duplicate' looks the same as a new signup, so the form can't reveal who is subscribed.
-    return respond(result === 'error' ? 'error' : 'joined', wantsJson);
-  } catch {
-    // Network failure or timeout. The error itself is not passed on or logged.
-    return respond('error', wantsJson);
+    if (typeof result === 'number') return { ...respond('error', wantsJson), reason: `provider ${result}` };
+    return respond('joined', wantsJson);
+  } catch (e) {
+    // Network failure or timeout. Only the error's type is logged: its message could hold the key or an address.
+    return { ...respond('error', wantsJson), reason: `provider ${e instanceof Error ? e.name : 'Error'}` };
   }
 }

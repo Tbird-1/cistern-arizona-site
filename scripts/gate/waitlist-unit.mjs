@@ -227,6 +227,18 @@ expect('provider fails', await send({ body: ok, env: KEY, fetch: provider(500) }
 expect('provider fails, no JS', await send({ type: F, accept: '', body: ok, env: KEY, fetch: provider(500) }), 303, '/#waitlist-error');
 expect('network error naming the key: generic error', await send({ body: ok, env: KEY, fetch: async () => { throw new Error(`connect failed for Token ${SECRET} ${PII.email}`); } }), 502, ERR);
 
+// ---- 9a. A failed signup says why in its log line: the provider's status or the kind of error, nothing else ----
+for (const [name, fetch, want] of [
+  ['refused', provider(403, `feature_disabled ${PII.email}`), 'waitlist: error 502 (provider 403)'],
+  ['bad key', provider(401, SECRET), 'waitlist: error 502 (provider 401)'],
+  ['network', async () => { throw new TypeError(`fetch failed for ${PII.email} ${SECRET}`); }, 'waitlist: error 502 (provider TypeError)'],
+  ['success adds nothing', provider(201), 'waitlist: joined 200'],
+]) {
+  await send({ body: ok, env: KEY, fetch });
+  if (captured.at(-1) !== want) fail(`log, ${name}: ${JSON.stringify(captured.at(-1))}, want ${JSON.stringify(want)}`);
+  count++;
+}
+
 // ---- 9b. Provider interface ----
 {
   const { resolveProvider, PROVIDERS } = await import('../../src/lib/email-provider.ts');
@@ -267,7 +279,7 @@ await send({ body: { ...PII, zip: 'bad' }, env: KEY });
 Object.assign(console, original);
 const leaks = [SECRET, PII.name, PII.email, PII.zip, '203.0.113', '192.0.2.'];
 for (const line of captured) {
-  if (!/^waitlist: [a-z-]+ \d{3}$/.test(line)) fail(`console output other than outcome + status: ${JSON.stringify(line)}`);
+  if (!/^waitlist: [a-z-]+ \d{3}( \(provider (\d{3}|[A-Za-z]*Error)\))?$/.test(line)) fail(`console output other than outcome + status: ${JSON.stringify(line)}`);
   for (const s of leaks) if (line.includes(s)) fail(`console output contains personal data or the key: ${JSON.stringify(line)}`);
 }
 if (!captured.length) fail('no log lines captured; the outcome log is missing');

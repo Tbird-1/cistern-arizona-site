@@ -22,7 +22,8 @@ export interface WaitlistEntry {
   role: string;
 }
 
-export type SubscribeResult = 'joined' | 'duplicate' | 'error';
+/** A number is a failure: the HTTP status the provider answered with. */
+export type SubscribeResult = 'joined' | 'duplicate' | number;
 
 export type FetchLike = (
   url: string,
@@ -57,7 +58,7 @@ export const buttondown: EmailProvider = {
     if (res.status >= 200 && res.status < 300) return 'joined';
     // Already subscribed: Buttondown answers 400 (or 409) saying the address exists.
     if ((res.status === 400 || res.status === 409) && /already|exists/i.test(await res.text())) return 'duplicate';
-    return 'error';
+    return res.status;
   },
 };
 
