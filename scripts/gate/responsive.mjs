@@ -1,7 +1,7 @@
 // Responsive and accessibility pass (Playwright) against the local Vercel stand-in.
-// At 320 / 375 / 768 / 1024 / 1440 px, in light and dark, on "/":
+// At 320 / 360 / 375 / 768 / 1024 / 1440 px, in light and dark, on "/":
 //   - no horizontal scroll, and nothing wider than the viewport
-//   - the county table scrolls inside its own container, not the page
+//   - the county table fits without scrolling from 360 px up; at 320 px it scrolls inside its own container, not the page
 //   - no interactive target under 44 px on phone and tablet widths (24 px on wider screens, WCAG 2.5.8);
 //     links inside running text are exempt
 //   - every nav anchor lands with its target below the sticky header (scroll-margin)
@@ -17,8 +17,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { REPORT_DIR } from './pages.mjs';
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:4321').replace(/\/$/, '');
-const WIDTHS = [320, 375, 768, 1024, 1440];
-const HEIGHT = { 320: 640, 375: 812, 768: 1024, 1024: 768, 1440: 900 };
+const WIDTHS = [320, 360, 375, 768, 1024, 1440];
+const HEIGHT = { 320: 640, 360: 640, 375: 812, 768: 1024, 1024: 768, 1440: 900 };
 const THEMES = ['light', 'dark'];
 const OUT = REPORT_DIR + 'responsive/';
 mkdirSync(OUT, { recursive: true });
@@ -97,6 +97,8 @@ for (const theme of THEMES) {
     else {
       if (!['auto', 'scroll'].includes(r.table.overflowX)) fail(`${tag}: the table container does not scroll sideways (overflow-x: ${r.table.overflowX})`);
       // A container that scrolls must be reachable by keyboard (WCAG 2.1.1).
+      // Sideways scrolling hides the money column with no cue, so only the narrowest width may scroll.
+      if (r.table.scrolls && width >= 360) fail(`${tag}: the county table is cut off; it must fit without scrolling`);
       if (r.table.scrolls && !r.table.focusable) fail(`${tag}: the table scrolls inside its container but the container can't take keyboard focus`);
     }
 
