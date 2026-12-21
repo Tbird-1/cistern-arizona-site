@@ -317,11 +317,11 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
 
 Do these in this order. Each step is described in the numbered list below.
 
-1. **Email account and key** (item 7): create the Buttondown account and its four tags; add `EMAIL_PROVIDER` and `EMAIL_API_KEY` in Vercel. Never paste the key into chat.
+1. **Email account and key** (item 7): create the Buttondown account and its four tags. Don't add the key yet.
 2. **Domain** (item 10): add it in Vercel and make `www` and the bare domain redirect to one of them.
 3. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain), `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`. Commit and merge as a normal pull request (CI must pass).
 4. **Settings** (items 1–6, 8): branch protection with the required checks, secret scanning, Dependabot alerts, private vulnerability reporting, Actions permissions, and the Firewall rate limit.
-5. **Redeploy** (Deployments → latest → ⋯ → Redeploy) so the page drops its "Signups aren't open yet" notice.
+5. **Add the key, then redeploy:** add `EMAIL_PROVIDER` and `EMAIL_API_KEY` in Vercel (never paste the key into chat), then Deployments → latest → ⋯ → Redeploy, so the page drops its "Signups aren't open yet" notice. The build fails if step 3 isn't done.
 6. **Run `npm run prelaunch`.** It must print "nothing left to settle". Optionally run the gate with `PLACEHOLDERS_STRICT=1 npm run gate`.
 7. **Go live:** check the production page and headers, submit a test signup with an address you own, and click the confirmation email.
 

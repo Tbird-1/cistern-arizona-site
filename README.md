@@ -66,13 +66,15 @@ In this order:
 1. **Email account and key.** Create the Buttondown account. In Buttondown, create the four
    tags (Donor, Nonprofit, Volunteer, Partner or funder) or use a plan that allows new tags,
    leave its confirmation email on and check the email's wording.
-2. **Add the key in Vercel.** Project → Settings → Environment Variables: add
+2. **Domain.** Vercel → Settings → Domains → Add. Redirect `www` or the bare domain to the other.
+3. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain),
+   `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`.
+   The build fails if signups are on while `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME` or
+   `RETENTION_PERIOD` is missing, so do this before adding the key.
+4. **Add the key in Vercel.** Project → Settings → Environment Variables: add
    `EMAIL_PROVIDER` = `buttondown` and `EMAIL_API_KEY` = the key, for Production (and
    Preview if you want to test there). Never paste the key into chat or the repo.
-3. **Redeploy** so the page drops its "not open yet" notice: Deployments → latest → ⋯ → Redeploy.
-4. **Domain.** Vercel → Settings → Domains → Add. Redirect `www` or the bare domain to the other.
-5. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain),
-   `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`.
+5. **Redeploy** so the page drops its "not open yet" notice: Deployments → latest → ⋯ → Redeploy.
 6. **Run `npm run prelaunch`.** It lists anything still unsettled and exits non-zero until the
    list is empty.
 7. **Vercel Firewall rate limit** on `POST /api/waitlist/` (steps in `PLAN.md`, section 11).
