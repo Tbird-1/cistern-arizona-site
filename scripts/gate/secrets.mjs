@@ -2,6 +2,7 @@
 // holds a credential, if any .env file (other than .env.example) is tracked, if
 // .env.example has a non-empty value, or if any line added on this branch
 // (git log -p main..HEAD, so a key committed then deleted still counts) matches.
+// In CI it also fails if there is no main to compare with.
 // Usage: node scripts/gate/secrets.mjs   (exit 1 on any finding)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
@@ -96,6 +97,8 @@ if (base) {
       if (what) problems.push(`history ${commit} ${file}: looks like a ${what}`);
     }
   }
+} else if (process.env.CI) {
+  problems.push('no origin/main to compare with, so history was not scanned; check out with fetch-depth: 0');
 }
 
 if (problems.length) {

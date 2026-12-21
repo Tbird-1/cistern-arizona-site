@@ -78,7 +78,8 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
                     <td>{c.rural ? 'Yes' : 'No'}</td>
                     <td class="num">
                       {usd(c.grant)}
-                      {c.raisedToMinimum && <span class="unit"> (minimum)</span>}
+                      {c.raisedToMinimum && ' '}
+                      {c.raisedToMinimum && <span class="unit">(minimum)</span>}
                     </td>
                   </tr>
                 ))
@@ -428,6 +429,15 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
     th,
     td {
       padding: var(--space-1-5) var(--space-1);
+    }
+
+    /* Without this the table has under 1 px to spare on a 360 px phone. */
+    tr > :first-child {
+      padding-left: 0;
+    }
+
+    tr > :last-child {
+      padding-right: 0;
     }
   }
 </style>
