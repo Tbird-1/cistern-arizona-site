@@ -317,11 +317,11 @@ Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them
 
 Do these in this order. Each step is described in the numbered list below.
 
-1. **Email account and key** (item 7): create the Buttondown account and its four tags; add `EMAIL_PROVIDER` and `EMAIL_API_KEY` in Vercel. Never paste the key into chat.
+1. **Email account**: create the Buttondown account and its four tags. Don't add the key yet (that is step 5).
 2. **Domain** (item 10): add it in Vercel and make `www` and the bare domain redirect to one of them.
 3. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain), `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`. Commit and merge as a normal pull request (CI must pass).
 4. **Settings** (items 1–6, 8): branch protection with the required checks, secret scanning, Dependabot alerts, private vulnerability reporting, Actions permissions, and the Firewall rate limit.
-5. **Redeploy** (Deployments → latest → ⋯ → Redeploy) so the page drops its "Signups aren't open yet" notice.
+5. **Add the key, then redeploy** (item 7): add `EMAIL_PROVIDER` and `EMAIL_API_KEY` in Vercel (never paste the key into chat), then Deployments → latest → ⋯ → Redeploy, so the page drops its "Signups aren't open yet" notice. The build fails while `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME` or `RETENTION_PERIOD` is missing.
 6. **Run `npm run prelaunch`.** It must print "nothing left to settle". Optionally run the gate with `PLACEHOLDERS_STRICT=1 npm run gate`.
 7. **Go live:** check the production page and headers, submit a test signup with an address you own, and click the confirmation email.
 
@@ -343,7 +343,7 @@ If you'd rather Claude does steps 3, 6 and 7, say so once the owner steps above 
    - If Request Path equals `/api/waitlist/` and Method equals POST, then Rate Limit: fixed window, 60 s, 5 requests, key IP, action Deny.
    - Save, then Publish.
 7. **Vercel environment variables:** Vercel → project → Settings → Environment Variables.
-   - Add `EMAIL_PROVIDER` (`buttondown`) and `EMAIL_API_KEY` once the account exists, for Production (and Preview if wanted).
+   - Add `EMAIL_PROVIDER` (`buttondown`) and `EMAIL_API_KEY` once the account exists and the facts in `src/config/site.ts` are merged, for Production (and Preview if wanted).
    - Then redeploy: Deployments → latest → ⋯ → Redeploy.
    - Keep Settings → Environment Variables → "Automatically expose System Environment Variables" **on**; the origin check needs it.
 8. **Vercel extras stay off:** Analytics, Speed Insights, and Settings → General → Vercel Toolbar, for preview and production.

@@ -6,10 +6,14 @@
  * The Privacy text follows the build: it says nothing is saved while signups are closed.
  */
 import Fact from './Fact.astro';
-import { COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME } from '../config/site';
+import { COPYRIGHT_YEAR, LEGAL_NOTICE, SITE_NAME, placeholder } from '../config/site';
 import { isWaitlistLive } from '../lib/waitlist';
 
 const live = isWaitlistLive(process.env);
+
+// Signups must not open while the contact line or the Privacy text is still blank.
+const missing = (['CONTACT_EMAIL', 'EMAIL_PROVIDER_NAME', 'RETENTION_PERIOD'] as const).filter((n) => !placeholder(n).value);
+if (live && missing.length) throw new Error(`Signups are on, so fill these in src/config/site.ts first: ${missing.join(', ')}`);
 ---
 
 <footer class="site-footer">

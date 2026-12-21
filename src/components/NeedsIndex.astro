@@ -106,7 +106,9 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
           poverty (15%) and rural status (15%).
         </p>
         <p>
-          In the test run, and in each future grant round, 90% of the pool is shared by need score and 10% is set aside for rural counties.
+          In the test run, and in each future grant round, 10% of the pool is set aside for rural counties. The need score
+          alone does not set a county's share: how many people there need help counts too, so in the test the largest
+          counties get the most dollars. We haven't published that part of the calculation yet.
         </p>
         <p>
           The minimum grant is <span class="figure">{usd(needsIndex.minimum_grant_usd)}</span>. A county that would receive less is raised to the
