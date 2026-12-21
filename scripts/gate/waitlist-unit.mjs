@@ -1,7 +1,8 @@
 // Unit test for the waitlist handler (src/lib/waitlist.ts), run directly by Node's
 // type stripping. Covers every check and outcome without any network: the provider is
 // faked. While the handler runs, console output is captured and must hold no personal
-// data or key (only "waitlist: <outcome> <status>" lines).
+// data or key (only "waitlist: <outcome> <status>" lines, plus
+// "(provider <status or error type>)" when a signup fails).
 // Usage: node scripts/gate/waitlist-unit.mjs   (exit 1 on any failure)
 import {
   handleWaitlist,
@@ -279,7 +280,7 @@ await send({ body: { ...PII, zip: 'bad' }, env: KEY });
 Object.assign(console, original);
 const leaks = [SECRET, PII.name, PII.email, PII.zip, '203.0.113', '192.0.2.'];
 for (const line of captured) {
-  if (!/^waitlist: [a-z-]+ \d{3}( \(provider (\d{3}|[A-Za-z]*Error)\))?$/.test(line)) fail(`console output other than outcome + status: ${JSON.stringify(line)}`);
+  if (!/^waitlist: [a-z-]+ \d{3}( \(provider (\d{3}|[A-Za-z]*Error)\))?$/.test(line)) fail(`console output other than outcome, status and failure reason: ${JSON.stringify(line)}`);
   for (const s of leaks) if (line.includes(s)) fail(`console output contains personal data or the key: ${JSON.stringify(line)}`);
 }
 if (!captured.length) fail('no log lines captured; the outcome log is missing');

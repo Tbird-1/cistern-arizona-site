@@ -96,9 +96,9 @@ for (const theme of THEMES) {
     if (!r.table) fail(`${tag}: no .table-wrap around the county table`);
     else {
       if (!['auto', 'scroll'].includes(r.table.overflowX)) fail(`${tag}: the table container does not scroll sideways (overflow-x: ${r.table.overflowX})`);
-      // A container that scrolls must be reachable by keyboard (WCAG 2.1.1).
       // Sideways scrolling hides the money column with no cue, so only the narrowest width may scroll.
       if (r.table.scrolls && width >= 360) fail(`${tag}: the county table is cut off; it must fit without scrolling`);
+      // A container that scrolls must be reachable by keyboard (WCAG 2.1.1).
       if (r.table.scrolls && !r.table.focusable) fail(`${tag}: the table scrolls inside its container but the container can't take keyboard focus`);
     }
 

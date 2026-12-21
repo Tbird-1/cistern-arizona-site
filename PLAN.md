@@ -300,7 +300,7 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
 ## 10. To fill in before launch
 
-Each is one line in `src/config/site.ts`, except the two `EMAIL_` variables, which are set in Vercel. CI warns about them now, and fails on them with `PLACEHOLDERS_STRICT=1`.
+Each is one line in `src/config/site.ts`, except the two `EMAIL_` variables, which are set in Vercel. CI warns about the first four now, and fails on them with `PLACEHOLDERS_STRICT=1`; only `npm run prelaunch` checks `SITE_URL`.
 
 | Fact | Where it shows | Where to set it |
 |---|---|---|

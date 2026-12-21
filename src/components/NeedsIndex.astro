@@ -431,7 +431,7 @@ const raisedNames = raisedCounties.map((c) => c.county).join(' and ');
       padding: var(--space-1-5) var(--space-1);
     }
 
-    /* The outer padding would cost the table its fit on a 360 px phone. */
+    /* Without this the table has under 1 px to spare on a 360 px phone. */
     tr > :first-child {
       padding-left: 0;
     }
