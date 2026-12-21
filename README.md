@@ -21,12 +21,13 @@ npm run serve      # serve the build with a local copy of Vercel's routing and h
 - `npm run gate`: the full local quality gate (build, contrast, style rules, unit tests,
   security headers, axe at 4 widths × 2 themes, keyboard, no-JS, layout shift, Lighthouse
   mobile). Results go to `gate-report/`.
-- `npm run ci`: what GitHub Actions runs on every pull request (build, typecheck, lint,
-  unit tests and a placeholder warning, plus Lighthouse, axe and link checks as warnings).
+- `npm run ci`: the quick checks without a browser (build, typecheck, lint, unit tests, built
+  HTML, placeholder warnings). GitHub Actions runs these and then the full `npm run gate`; all
+  of them must pass, and unfilled facts only warn.
 - `npm test`: unit tests for the waitlist function (with a fake email service) and the
   Index calculation, plus `npm run data:check`.
 - `npm run data:check`: the Index numbers on the page obey the published method.
-- `npm run prelaunch`: lists every placeholder and TODO left; fails until none remain.
+- `npm run prelaunch`: lists every unfilled fact and leftover to-do note; fails until none remain.
 
 ## Deploys
 

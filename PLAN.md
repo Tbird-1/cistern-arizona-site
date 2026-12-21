@@ -55,7 +55,7 @@
      - **Mailchimp (if chosen):** the new provider branch must add members with `status: "pending"` (never `"subscribed"`), which makes Mailchimp send its confirmation email. The owner turns on "Enable double opt-in" for the audience as well.
      - The success message now asks people to confirm by email instead of saying they're on the list, and the gate checks that.
    - **Rate limiting:** by owner decision (2026-12-01), the site doesn't rate-limit in code; it adds no store or backend service. **The owner will set up a Vercel Firewall rule** instead: Project → Firewall → Configure → New rule. If Request Path equals `/api/waitlist/` and the method is POST, then Rate Limit (fixed window, 60 s, 5 requests, keyed by IP), action Deny or Challenge. Check in the dashboard that the plan in use includes rate-limit rules; Claude can't see the Vercel dashboard.
-   - **Allowed origins:** the function accepts POSTs only from `SITE_URL`'s origin and the Vercel deployment URLs (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`). Those come from Vercel's "Automatically expose System Environment Variables" setting, which is on by default and must stay on. Once a custom domain exists, set `SITE_URL` to it in Vercel (runtime as well as build). If both `www` and the bare domain serve the site, redirect one to the other so the form always posts from `SITE_URL`.
+   - **Allowed origins:** the function accepts POSTs only from `SITE_URL`'s origin and the Vercel deployment URLs (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`). Those come from Vercel's "Automatically expose System Environment Variables" setting, which is on by default and must stay on. Once a custom domain exists, change `SITE_URL` in `src/config/site.ts` to it. If both `www` and the bare domain serve the site, redirect one to the other so the form always posts from `SITE_URL`.
 2. **Contact email** for the footer, `security.txt` and `SECURITY.md`.
 3. **Retention period** for waitlist data, for the Privacy text.
 4. **Data year** for the Index source note.
@@ -266,7 +266,7 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
 - **The owner:**
   - chooses the email provider (Buttondown or Mailchimp)
-  - adds its key, and `SITE_URL`, in Vercel
+  - adds its key in Vercel, and gives the domain for `SITE_URL` in `src/config/site.ts`
   - answers the other open questions in §1
 - **Claude:**
   - adds Mailchimp support, if Mailchimp is chosen
@@ -300,7 +300,7 @@ Branch `stage/05-launch`. One PR. Claude merges it once the checks pass (D7).
 
 ## 10. To fill in before launch
 
-Each is one line in `src/config/site.ts`, except `SITE_URL`. CI warns about them now, and fails on them with `PLACEHOLDERS_STRICT=1`.
+Each is one line in `src/config/site.ts`, except the two `EMAIL_` variables, which are set in Vercel. CI warns about them now, and fails on them with `PLACEHOLDERS_STRICT=1`.
 
 | Fact | Where it shows | Where to set it |
 |---|---|---|
