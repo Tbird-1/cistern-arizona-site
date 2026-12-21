@@ -69,6 +69,7 @@ In this order:
 2. **Domain.** Vercel → Settings → Domains → Add. Redirect `www` or the bare domain to the other.
 3. **Fill the facts in `src/config/site.ts`**, one line each: `SITE_URL` (the real domain),
    `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME`, `RETENTION_PERIOD`, `DATA_YEAR`.
+   Commit and merge to `main` (CI must pass): a redeploy only rebuilds what's merged.
    The build fails if signups are on while `CONTACT_EMAIL`, `EMAIL_PROVIDER_NAME` or
    `RETENTION_PERIOD` is missing, so do this before adding the key.
 4. **Add the key in Vercel.** Project → Settings → Environment Variables: add
@@ -78,7 +79,7 @@ In this order:
 6. **Run `npm run prelaunch`.** It lists anything still unsettled and exits non-zero until the
    list is empty.
 7. **Vercel Firewall rate limit** on `POST /api/waitlist/` (steps in `PLAN.md`, section 11).
-8. **Go live:** merge, check the production page and its headers, then submit a test signup
+8. **Go live:** check the production page and its headers, then submit a test signup
    with an address you own.
 
 `PLAN.md` section 11 has the exact click paths, including the GitHub settings.
